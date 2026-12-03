@@ -16,4 +16,15 @@ export const queryKeys = {
   investmentAssets: (userId: string) => ['investment_assets', userId] as const,
   investmentSnapshotItems: (userId: string) => ['investment_snapshot_items', userId] as const,
   personalAssets: (userId: string) => ['personal_assets', userId] as const,
+  allocationTargets: (userId: string) => ['allocation_targets', userId] as const,
+  portfolioNotes: (userId: string) => ['portfolio_notes', userId] as const,
+  financings: (userId: string) => ['financings', 'list', userId] as const,
+  financingInstallments: (userId: string) => ['financings', 'installments', userId] as const,
+  financingAmortizations: (userId: string) => ['financings', 'amortizations', userId] as const,
+  financingBalanceUpdates: (userId: string) => ['financings', 'balance-updates', userId] as const,
+  // Prefix matchers, for invalidating every month/variant at once.
+  installmentsAll: () => ['installments'] as const,
+  // A financing, its schedule and its amortisations always move together:
+  // paying or amortising reshapes the other two.
+  financingsAll: () => ['financings'] as const,
 }

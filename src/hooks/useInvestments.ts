@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InvestmentSnapshotCreate, InvestmentAssetCreate, InvestmentAsset } from '@/domain'
 import { investmentService, investmentAssetService } from '@/services/investments'
 import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { queryKeys } from './queryKeys'
 
 export function useInvestmentSnapshotsQuery() {
@@ -41,7 +41,14 @@ export function useAddSnapshot() {
     mutationFn: async ({ data, assets, quoteMap }: { data: InvestmentSnapshotCreate; assets?: InvestmentAsset[]; quoteMap?: Map<string, number> }) => {
       const snapshot = await investmentService.create(userId, data)
       if (assets && assets.length > 0) {
-        await investmentService.createSnapshotItems(snapshot.id, userId, assets, quoteMap)
+        try {
+          await investmentService.createSnapshotItems(snapshot.id, userId, assets, quoteMap)
+        } catch (err) {
+          // The items insert is a second request: roll the snapshot back so a
+          // failure here never leaves an itemless orphan row behind.
+          await investmentService.remove(snapshot.id).catch(() => {})
+          throw err
+        }
       }
       return snapshot
     },

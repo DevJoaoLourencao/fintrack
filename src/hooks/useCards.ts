@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CardCreate } from '@/domain'
 import { cardService } from '@/services/cards'
 import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { queryKeys } from './queryKeys'
 
 export function useCardsQuery() {
@@ -39,6 +39,9 @@ export function useUpdateCard() {
       cardService.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cards(userId) })
+      // installments embed the card through the join, so the rows showing this
+      // card's name/last digits are stale until they refetch
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       toast({ title: 'Cartão atualizado com sucesso.' })
     },
     onError: (err: Error) => {
@@ -55,6 +58,10 @@ export function useDeleteCard() {
     mutationFn: (id: string) => cardService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cards(userId) })
+      // the database cascades this card's invoices away and nulls card_id on its
+      // transactions, so both caches are stale too
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       toast({ title: 'Cartão removido.' })
     },
     onError: (err: Error) => {

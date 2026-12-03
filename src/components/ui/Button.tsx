@@ -25,7 +25,10 @@ export function Button({ variant = 'primary', loading, className, children, disa
         variants[variant],
         className
       )}
-      disabled={disabled ?? loading}
+      // `??` let an explicit `disabled={false}` keep the button live during a
+      // mutation, which allowed double submits. `loading` must always win.
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
       {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}

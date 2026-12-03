@@ -1,45 +1,57 @@
 import type { ActiveInstallmentGroup, Card, Category, Installment, RichInstallment, Transaction } from '@/domain'
 import { supabase } from '@/lib/supabase'
-import { addMonths } from '@/lib/dateUtils'
-import { dueDate } from '@/lib/installmentUtils'
+import { todayISO, shiftMonths } from '@/lib/dateUtils'
+import { dueDate, type CardCycle } from '@/lib/installmentUtils'
+
+const RICH_SELECT = '*, transaction:transactions!inner(*, category:categories!inner(*), card:cards(*))'
+
+interface RichRow {
+  id: string
+  transaction_id: string
+  number: number
+  amount: number
+  due_date: string
+  paid: boolean
+  transaction: Transaction & { category: Category; card: Card | null }
+}
+
+// Flattens the PostgREST embedded select into the RichInstallment domain shape,
+// stripping the nested joins off `transaction` so it stays a plain Transaction.
+function toRich(row: unknown): RichInstallment {
+  const r = row as RichRow
+  const { category, card, ...transaction } = r.transaction
+  return {
+    id: r.id,
+    transaction_id: r.transaction_id,
+    number: r.number,
+    amount: r.amount,
+    due_date: r.due_date,
+    paid: r.paid,
+    transaction: transaction as Transaction,
+    category,
+    card: card ?? undefined,
+  }
+}
+
+// First day of the month after `month` (YYYY-MM), as an exclusive upper bound.
+function monthEndExclusive(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`
+}
 
 export const installmentService = {
   async listByMonth(userId: string, month: string): Promise<RichInstallment[]> {
-    const firstDay = `${month}-01`
-    const [y, m] = month.split('-').map(Number)
-    const nextMonth = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`
-
     const { data, error } = await supabase
       .from('installments')
-      .select(`
-        *,
-        transaction:transactions!inner(*, category:categories!inner(*), card:cards(*))
-      `)
+      .select(RICH_SELECT)
       .eq('transaction.user_id', userId)
-      .gte('due_date', firstDay)
-      .lt('due_date', nextMonth)
+      .gte('due_date', `${month}-01`)
+      .lt('due_date', monthEndExclusive(month))
       .order('due_date')
       .order('number')
 
     if (error) throw error
-
-    return (data as unknown[]).map((row) => {
-      const r = row as {
-        id: string; transaction_id: string; number: number; amount: number; due_date: string; paid: boolean
-        transaction: Transaction & { category: Category; card: Card | null }
-      }
-      return {
-        id: r.id,
-        transaction_id: r.transaction_id,
-        number: r.number,
-        amount: r.amount,
-        due_date: r.due_date,
-        paid: r.paid,
-        transaction: { ...r.transaction, category: undefined, card: undefined } as Transaction,
-        category: r.transaction.category,
-        card: r.transaction.card ?? undefined,
-      }
-    })
+    return (data as unknown[]).map(toRich)
   },
 
   async createBatch(items: Omit<Installment, 'id'>[]): Promise<Installment[]> {
@@ -67,6 +79,25 @@ export const installmentService = {
     return data as Installment | null
   },
 
+  // Highest-numbered installment of each given transaction, in a single round
+  // trip, so the recurring auto-extension check does not issue one query per
+  // transaction on every mount.
+  async listLastByTransaction(transactionIds: string[]): Promise<Map<string, Installment>> {
+    if (transactionIds.length === 0) return new Map()
+
+    const { data, error } = await supabase
+      .from('installments')
+      .select('*')
+      .in('transaction_id', transactionIds)
+      .order('number', { ascending: true })
+    if (error) throw error
+
+    const last = new Map<string, Installment>()
+    // ascending order means the last write per transaction is its highest number
+    for (const row of data as Installment[]) last.set(row.transaction_id, row)
+    return last
+  },
+
   async updateAmount(id: string, amount: number): Promise<Installment> {
     const { data, error } = await supabase
       .from('installments')
@@ -78,14 +109,9 @@ export const installmentService = {
     return data as Installment
   },
 
-  async updateDueDates(transactionId: string, purchaseDate: string, card?: { due_day: number }): Promise<void> {
-    const calcDue = (number: number) => {
-      const idx = number - 1
-      if (card) return dueDate(purchaseDate, card.due_day, idx)
-      const [y, m, d] = purchaseDate.split('-').map(Number)
-      const target = addMonths(new Date(y, m - 1, d), idx)
-      return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`
-    }
+  async updateDueDates(transactionId: string, purchaseDate: string, card?: CardCycle): Promise<void> {
+    const calcDue = (number: number) =>
+      card ? dueDate(purchaseDate, card, number - 1) : shiftMonths(purchaseDate, number - 1)
 
     const { data: rows, error: fetchErr } = await supabase
       .from('installments')
@@ -94,11 +120,13 @@ export const installmentService = {
       .eq('paid', false)
     if (fetchErr) throw fetchErr
 
-    await Promise.all(
+    const results = await Promise.all(
       (rows as { id: string; number: number }[]).map(({ id, number }) =>
         supabase.from('installments').update({ due_date: calcDue(number) }).eq('id', id)
       )
     )
+    const failed = results.find((r) => r.error)
+    if (failed?.error) throw failed.error
   },
 
   async deleteUnpaidAfter(transactionId: string, keepCount: number): Promise<void> {
@@ -120,6 +148,18 @@ export const installmentService = {
     if (error) throw error
   },
 
+  // Updates every unpaid installment from `fromDueDate` onward, so a recurring
+  // charge can change "from this month on" without rewriting settled history.
+  async updateUnpaidFrom(transactionId: string, fromDueDate: string, amount: number): Promise<void> {
+    const { error } = await supabase
+      .from('installments')
+      .update({ amount })
+      .eq('transaction_id', transactionId)
+      .eq('paid', false)
+      .gte('due_date', fromDueDate)
+    if (error) throw error
+  },
+
   async togglePaid(id: string, paid: boolean): Promise<Installment> {
     const { data, error } = await supabase
       .from('installments')
@@ -131,50 +171,39 @@ export const installmentService = {
     return data as Installment
   },
 
+  // Unpaid installments ordered by due date. Overdue ones are INCLUDED, and sort
+  // first, because an overdue bill is the most important thing to surface.
   async listUpcoming(userId: string, limit: number): Promise<RichInstallment[]> {
-    const today = new Date().toISOString().slice(0, 10)
-
     const { data, error } = await supabase
       .from('installments')
-      .select(`*, transaction:transactions!inner(*, category:categories!inner(*), card:cards(*))`)
+      .select(RICH_SELECT)
       .eq('transaction.user_id', userId)
       .eq('paid', false)
-      .gte('due_date', today)
       .order('due_date')
       .limit(limit)
 
     if (error) throw error
-    return (data as unknown[]).map((row) => {
-      const r = row as {
-        id: string; transaction_id: string; number: number; amount: number; due_date: string; paid: boolean
-        transaction: Transaction & { category: Category; card: Card | null }
-      }
-      return {
-        id: r.id, transaction_id: r.transaction_id, number: r.number,
-        amount: r.amount, due_date: r.due_date, paid: r.paid,
-        transaction: { ...r.transaction } as Transaction,
-        category: r.transaction.category,
-        card: r.transaction.card ?? undefined,
-      }
-    })
+    return (data as unknown[]).map(toRich)
   },
 
   async listActiveInstallmentGroups(userId: string, fromDate?: string): Promise<ActiveInstallmentGroup[]> {
-    const cutoff = fromDate ?? new Date().toISOString().slice(0, 10)
+    const cutoff = fromDate ?? todayISO()
 
     const { data, error } = await supabase
       .from('installments')
-      .select('amount, transaction_id, transaction:transactions!inner(id, description, category_id, card_id, purchase_date, total_installments)')
+      .select('number, amount, transaction_id, transaction:transactions!inner(id, description, category_id, card_id, purchase_date, total_installments)')
       .eq('transaction.user_id', userId)
       .eq('transaction.type', 'credit_card')
       .gt('transaction.total_installments', 1)
       .eq('paid', false)
       .gte('due_date', cutoff)
+      .order('number')
 
     if (error) throw error
 
     const groupMap = new Map<string, ActiveInstallmentGroup>()
     for (const row of data as unknown as Array<{
+      number: number
       amount: number
       transaction_id: string
       transaction: { id: string; description: string; category_id: string; card_id: string | null; purchase_date: string; total_installments: number }
@@ -187,6 +216,8 @@ export const installmentService = {
           category_id: tx.category_id,
           card_id: tx.card_id,
           purchase_date: tx.purchase_date,
+          // rows are ordered by number, so this is the earliest open installment:
+          // the representative monthly amount, never the rounded final one
           monthlyAmount: row.amount,
           totalInstallments: tx.total_installments,
           remaining: 0,
@@ -221,7 +252,21 @@ export const installmentService = {
     if (!remaining || remaining.length === 0) {
       const { error: delErr } = await supabase.from('transactions').delete().eq('id', transactionId)
       if (delErr) throw delErr
+      return
     }
+
+    // The preserved history still points at the transaction, so the row stays —
+    // but the recurrence has to be recorded as ending here. Without this mark
+    // `useEnsureRecurring` reads it as a recorrente running behind the horizon
+    // and refills the very months that were just deleted, so the lançamento
+    // reappears on the next mount. Only recurring rows carry an end: a
+    // parcelamento has a finite tail and is never auto-extended.
+    const { error: endErr } = await supabase
+      .from('transactions')
+      .update({ recurrence_ends_at: fromDueDate })
+      .eq('id', transactionId)
+      .eq('is_recurring', true)
+    if (endErr) throw endErr
   },
 
   async setPaidBulk(ids: string[], paid: boolean): Promise<void> {
@@ -231,31 +276,15 @@ export const installmentService = {
   },
 
   async listByDateRange(userId: string, fromMonth: string, toMonth: string): Promise<RichInstallment[]> {
-    const firstDay = `${fromMonth}-01`
-    const [y, m] = toMonth.split('-').map(Number)
-    const endExclusive = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`
-
     const { data, error } = await supabase
       .from('installments')
-      .select(`*, transaction:transactions!inner(*, category:categories!inner(*), card:cards(*))`)
+      .select(RICH_SELECT)
       .eq('transaction.user_id', userId)
-      .gte('due_date', firstDay)
-      .lt('due_date', endExclusive)
+      .gte('due_date', `${fromMonth}-01`)
+      .lt('due_date', monthEndExclusive(toMonth))
       .order('due_date')
 
     if (error) throw error
-    return (data as unknown[]).map((row) => {
-      const r = row as {
-        id: string; transaction_id: string; number: number; amount: number; due_date: string; paid: boolean
-        transaction: Transaction & { category: Category; card: Card | null }
-      }
-      return {
-        id: r.id, transaction_id: r.transaction_id, number: r.number,
-        amount: r.amount, due_date: r.due_date, paid: r.paid,
-        transaction: { ...r.transaction } as Transaction,
-        category: r.transaction.category,
-        card: r.transaction.card ?? undefined,
-      }
-    })
+    return (data as unknown[]).map(toRich)
   },
 }

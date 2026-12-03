@@ -1,18 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDownIcon, ChevronUpIcon, CheckIcon, Pencil1Icon } from '@radix-ui/react-icons'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Select from '@radix-ui/react-select'
-import { useQueryClient } from '@tanstack/react-query'
-import { useActiveInstallmentGroups } from '@/hooks/useInstallments'
+import { useActiveInstallmentGroups, useUpdateInstallmentGroup } from '@/hooks/useInstallments'
 import { useActiveSubscriptions } from '@/hooks/useTransactions'
 import { useCategoriesQuery } from '@/hooks/useCategories'
-import { useCardsQuery } from '@/hooks/useCards'
-import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
-import { transactionService } from '@/services/transactions'
-import { installmentService } from '@/services/installments'
-import { generateInstallmentsRange } from '@/lib/installmentUtils'
-import { queryKeys } from '@/hooks/queryKeys'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { formatCurrency } from '@/lib/dateUtils'
@@ -50,10 +42,6 @@ interface EditInstallmentDialogProps {
 
 function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDialogProps) {
   const { data: categories = [] } = useCategoriesQuery()
-  const { data: cards = [] } = useCardsQuery()
-  const queryClient = useQueryClient()
-  const userId = useAuthStore((s) => s.user!.id)
-  const { toast } = useToast()
 
   const paidCount = group.totalInstallments - group.remaining
 
@@ -62,70 +50,21 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
   const [amount, setAmount] = useState(group.monthlyAmount)
   const [totalInstallments, setTotalInstallments] = useState(group.totalInstallments)
   const [purchaseDate, setPurchaseDate] = useState(group.purchase_date)
-  const [saving, setSaving] = useState(false)
+  const update = useUpdateInstallmentGroup()
 
-  useEffect(() => {
-    if (open) {
-      setDescription(group.description)
-      setCategoryId(group.category_id)
-      setAmount(group.monthlyAmount)
-      setTotalInstallments(group.totalInstallments)
-      setPurchaseDate(group.purchase_date)
-    }
-  }, [open, group])
-
-  async function handleSave() {
+  function handleSave() {
     if (!description.trim() || amount <= 0) return
-    setSaving(true)
-    try {
-      const txUpdate: Parameters<typeof transactionService.update>[1] = {
-        description,
-        category_id: categoryId,
-      }
-
-      const card = group.card_id ? cards.find((c) => c.id === group.card_id) : undefined
-
-      if (amount !== group.monthlyAmount) {
-        await installmentService.updateAllUnpaid(group.transactionId, amount)
-      }
-
-      if (totalInstallments !== group.totalInstallments) {
-        txUpdate.total_installments = totalInstallments
-        txUpdate.total_amount = totalInstallments * amount
-
-        if (totalInstallments > group.totalInstallments) {
-          const newInstallments = generateInstallmentsRange(
-            group.transactionId,
-            group.totalInstallments + 1,
-            totalInstallments,
-            purchaseDate,
-            amount,
-            card,
-          )
-          await installmentService.createBatchSafe(newInstallments)
-        } else {
-          await installmentService.deleteUnpaidAfter(group.transactionId, totalInstallments)
-        }
-      }
-
-      if (purchaseDate !== group.purchase_date) {
-        txUpdate.purchase_date = purchaseDate
-        await installmentService.updateDueDates(group.transactionId, purchaseDate, card)
-      }
-
-      await transactionService.update(group.transactionId, txUpdate)
-
-      queryClient.invalidateQueries({ queryKey: ['installments', 'month', userId] })
-      queryClient.invalidateQueries({ queryKey: queryKeys.activeInstallments(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
-      toast({ title: 'Parcelamento atualizado.' })
-      onOpenChange(false)
-    } catch (err) {
-      toast({ title: 'Erro ao atualizar', description: (err as Error).message, variant: 'destructive' })
-    } finally {
-      setSaving(false)
-    }
+    update.mutate(
+      {
+        group,
+        description: description.trim(),
+        categoryId,
+        amount,
+        totalInstallments,
+        purchaseDate,
+      },
+      { onSuccess: () => onOpenChange(false) }
+    )
   }
 
   return (
@@ -250,10 +189,10 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
           </div>
 
           <div className="mt-5 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
+            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={update.isPending}>
               Cancelar
             </Button>
-            <Button onClick={handleSave} loading={saving} disabled={!description.trim() || amount <= 0}>
+            <Button onClick={handleSave} loading={update.isPending} disabled={!description.trim() || amount <= 0}>
               Salvar
             </Button>
           </div>

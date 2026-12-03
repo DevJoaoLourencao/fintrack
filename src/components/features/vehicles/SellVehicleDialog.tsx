@@ -10,18 +10,46 @@ import type { Vehicle } from '@/domain'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useSellVehicle } from '@/hooks/useVehicles'
-import { formatCurrency } from '@/lib/dateUtils'
+import { formatCurrency, todayISO } from '@/lib/dateUtils'
 
-const schema = z.object({
-  vehicle_id: z.string().min(1, 'Selecione o veículo'),
-  sale_date: z.string().optional(),
-  cash_amount: z.number().min(0),
-  installments_count: z.number().int().min(0).max(60),
-  installments_amount: z.number().min(0),
-  trade_description: z.string().optional(),
-  trade_value: z.number().min(0),
-  notes: z.string().optional(),
-})
+const schema = z
+  .object({
+    vehicle_id: z.string().min(1, 'Selecione o veículo'),
+    sale_date: z.string().optional(),
+    cash_amount: z.number().min(0),
+    installments_count: z.number().int().min(0).max(60),
+    installments_amount: z.number().min(0),
+    trade_description: z.string().optional(),
+    trade_value: z.number().min(0),
+    notes: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    // A count with no value per installment (or the other way round) is meaningless.
+    if (data.installments_count > 0 && data.installments_amount <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Informe o valor de cada parcela.',
+        path: ['installments_amount'],
+      })
+    }
+    if (data.installments_amount > 0 && data.installments_count <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Informe o número de parcelas.',
+        path: ['installments_count'],
+      })
+    }
+    // A sale worth R$ 0 is never a real sale.
+    const total =
+      data.cash_amount + data.installments_count * data.installments_amount + data.trade_value
+    if (total <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Informe ao menos um valor: à vista, parcelado ou troca.',
+        path: ['root'],
+      })
+    }
+  })
 
 type FormValues = z.infer<typeof schema>
 
@@ -50,7 +78,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
     resolver: zodResolver(schema),
     defaultValues: {
       vehicle_id: preselectedVehicleId ?? '',
-      sale_date: new Date().toISOString().slice(0, 10),
+      sale_date: todayISO(),
       cash_amount: 0,
       installments_count: 0,
       installments_amount: 0,
@@ -64,7 +92,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
     if (open) {
       reset({
         vehicle_id: preselectedVehicleId ?? '',
-        sale_date: new Date().toISOString().slice(0, 10),
+        sale_date: todayISO(),
         cash_amount: 0,
         installments_count: 0,
         installments_amount: 0,
@@ -180,10 +208,13 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                         type="number"
                         min={0}
                         max={60}
-                        className={inputClass()}
+                        className={inputClass(!!errors.installments_count)}
                         value={field.value}
                         onChange={(e) => field.onChange(Number(e.target.value))}
                       />
+                      {errors.installments_count && (
+                        <p className="mt-1 text-xs text-red-500">{errors.installments_count.message}</p>
+                      )}
                     </div>
                   )}
                 />
@@ -193,7 +224,15 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                   render={({ field }) => (
                     <div>
                       <label className="text-sm text-muted-foreground">Valor/parcela</label>
-                      <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
+                      <CurrencyInput
+                        value={field.value}
+                        onChange={field.onChange}
+                        hasError={!!errors.installments_amount}
+                        className="mt-1"
+                      />
+                      {errors.installments_amount && (
+                        <p className="mt-1 text-xs text-red-500">{errors.installments_amount.message}</p>
+                      )}
                     </div>
                   )}
                 />
@@ -229,6 +268,11 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                 <span className="text-muted-foreground">Total negociado: </span>
                 <span className="font-semibold text-foreground">{formatCurrency(totalSalePrice)}</span>
               </div>
+            )}
+            {errors.root && (
+              <p className="rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-500">
+                {errors.root.message}
+              </p>
             )}
 
             {/* Observações */}

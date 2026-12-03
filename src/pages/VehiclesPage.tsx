@@ -7,6 +7,7 @@ import { VehicleReceivablesTab } from '@/components/features/vehicles/VehicleRec
 import { VehicleHistoryTab } from '@/components/features/vehicles/VehicleHistoryTab'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 import { formatCurrency } from '@/lib/dateUtils'
+import { sumSalesProfit, sumSalesRemaining } from '@/lib/vehicleUtils'
 
 const HIDDEN_VALUE = '••••••'
 
@@ -53,14 +54,8 @@ export function VehiclesPage() {
   const completedSales = useMemo(() => sales.filter((s) => s.completed), [sales])
 
   const totalInvested = activeVehicles.reduce((sum, v) => sum + v.purchase_price, 0)
-  const totalReceivable = receivableSales.reduce(
-    (sum, s) => sum + (s.installments_count - s.installments_paid) * s.installments_amount,
-    0
-  )
-  const totalProfit = completedSales.reduce(
-    (sum, s) => sum + (s.total_sale_price - s.vehicle.purchase_price),
-    0
-  )
+  const totalReceivable = sumSalesRemaining(receivableSales)
+  const totalProfit = sumSalesProfit(completedSales)
 
   return (
     <div className="flex flex-col gap-6">

@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Card, TransactionCreate } from '@/domain'
 import { transactionService } from '@/services/transactions'
 import { installmentService } from '@/services/installments'
+import { cardService } from '@/services/cards'
 import { generateInstallments } from '@/lib/installmentUtils'
 import { addMonths, parseMonth } from '@/lib/dateUtils'
 import { useAuthStore } from '@/stores/authStore'
 import { useFiltersStore } from '@/stores/filtersStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { queryKeys } from './queryKeys'
 
 export interface TransactionFormData {
@@ -31,17 +32,13 @@ export function useActiveSubscriptions() {
 
 export function useDeleteTransaction() {
   const userId = useAuthStore((s) => s.user!.id)
-  const { selectedMonth } = useFiltersStore()
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (transactionId: string) => transactionService.remove(transactionId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.activeInstallments(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions(userId) })
       toast({ title: 'Lançamento excluído.' })
     },
@@ -52,8 +49,6 @@ export function useDeleteTransaction() {
 }
 
 export function useUpdateTransaction() {
-  const userId = useAuthStore((s) => s.user!.id)
-  const { selectedMonth } = useFiltersStore()
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
@@ -61,9 +56,7 @@ export function useUpdateTransaction() {
     mutationFn: ({ id, data }: { id: string; data: { description: string; category_id: string } }) =>
       transactionService.update(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       toast({ title: 'Lançamento atualizado.' })
     },
     onError: (err: Error) => {
@@ -104,22 +97,34 @@ export function useAddTransaction() {
         is_recurring: isRecurring,
       }
 
-      const transaction = await transactionService.create(userId, txData)
+      // The card drives the due dates, so it must be resolved before the write.
+      // Falling back to the network keeps a cold/evicted cache from silently
+      // producing installments scheduled off the purchase date instead.
+      let card: Card | undefined
+      if (formData.card_id) {
+        const cached = queryClient.getQueryData<Card[]>(queryKeys.cards(userId))
+        const cards = cached ?? (await cardService.list(userId))
+        card = cards.find((c) => c.id === formData.card_id)
+      }
 
-      const cachedCards = queryClient.getQueryData<Card[]>(queryKeys.cards(userId))
-      const card = cachedCards?.find((c) => c.id === formData.card_id)
+      const transaction = await transactionService.create(userId, txData)
 
       const paidUpTo = currentInstallment > 1 ? currentInstallment - 1 : undefined
       const installments = generateInstallments(transaction.id, transaction, card, paidUpTo)
-      await installmentService.createBatch(installments)
+
+      try {
+        await installmentService.createBatch(installments)
+      } catch (err) {
+        // A transaction with no installments is invisible in every screen, so
+        // roll it back rather than leaving an unreachable orphan row behind.
+        await transactionService.remove(transaction.id).catch(() => {})
+        throw err
+      }
 
       return { transaction, installmentCount: installments.length }
     },
     onSuccess: ({ installmentCount }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.activeInstallments(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions(userId) })
       toast({
         title: 'Lançamento adicionado!',

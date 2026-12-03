@@ -10,42 +10,48 @@ import type { InvestmentAsset, AssetCategory } from '@/domain'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useAddAsset, useUpdateAsset } from '@/hooks/useInvestments'
-
-const CATEGORIES: { key: AssetCategory; label: string; color: string }[] = [
-  { key: 'acoes',                label: 'Ações',                    color: '#6366f1' },
-  { key: 'fiis',                 label: 'FIIs',                     color: '#f59e0b' },
-  { key: 'cripto',               label: 'Cripto',                   color: '#f97316' },
-  { key: 'internacional',        label: 'Internacional',            color: '#8b5cf6' },
-  { key: 'renda_fixa',           label: 'Renda Fixa',              color: '#10b981' },
-  { key: 'reserva_oportunidade', label: 'Reserva de Oportunidade', color: '#06b6d4' },
-]
+import { ASSET_CATEGORIES } from '@/lib/assetUtils'
 
 const CURRENCIES = [
   { key: 'BRL' as const, label: 'R$ Real (BRL)', flag: '🇧🇷' },
   { key: 'USD' as const, label: '$ Dólar (USD)', flag: '🇺🇸' },
 ]
 
+// A blank numeric field, or a typed 0, means "não informado" — never a
+// validation error.
+const optionalNumber = (v: unknown) => {
+  if (v === '' || v === null || v === undefined) return null
+  const n = Number(v)
+  return Number.isNaN(n) || n === 0 ? null : n
+}
+
 const schema = z.object({
   name:     z.string().min(1, 'Nome obrigatório'),
   category: z.enum(['acoes', 'fiis', 'cripto', 'internacional', 'renda_fixa', 'reserva_oportunidade'] as const),
   amount:   z.number().min(0.01, 'Valor obrigatório'),
   currency: z.enum(['BRL', 'USD'] as const),
-  quantity:        z.number().positive().nullable().optional(),
-  avg_price:       z.number().positive().nullable().optional(),
-  dividendo_anual: z.number().positive().nullable().optional(),
-  dy_manual:       z.number().positive().max(100).nullable().optional(),
-  lpa:             z.number().positive().nullable().optional(),
-  vpa:             z.number().positive().nullable().optional(),
+  quantity:        z.number().positive('Quantidade deve ser maior que zero').nullable().optional(),
+  avg_price:       z.number().positive('Preço médio deve ser maior que zero').nullable().optional(),
+  dividendo_anual: z.number().positive('Dividendo deve ser maior que zero').nullable().optional(),
+  dy_manual:       z.number().positive('DY deve ser maior que zero').max(100, 'DY máximo 100%').nullable().optional(),
+  lpa:             z.number().positive('LPA deve ser maior que zero').nullable().optional(),
+  vpa:             z.number().positive('VPA deve ser maior que zero').nullable().optional(),
   notes:     z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
 
-function inputClass() {
+function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-colors'
+    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
+    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
   )
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return <p className="mt-1 text-xs text-red-500">{message}</p>
 }
 
 interface Props {
@@ -61,7 +67,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
   const update = useUpdateAsset()
   const isPending = add.isPending || update.isPending
 
-  const { register, control, handleSubmit, reset, watch } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       name:      '',
@@ -79,7 +85,9 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
   })
 
   const selectedCategory = watch('category')
-  const showAvgPrice = ['acoes', 'fiis', 'internacional'].includes(selectedCategory)
+  // Every category with live quotes needs preço médio, so the gain/loss badge
+  // in AssetList can be computed — cripto included.
+  const showAvgPrice = ['acoes', 'fiis', 'internacional', 'cripto'].includes(selectedCategory)
   const showPrecoTeto = ['acoes', 'fiis'].includes(selectedCategory)
   const showGraham = selectedCategory === 'acoes'
 
@@ -137,10 +145,11 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
             <div>
               <label className="text-sm text-muted-foreground">Nome</label>
               <input
-                className={inputClass()}
+                className={inputClass(!!errors.name)}
                 placeholder="Ex: PETR4"
                 {...register('name')}
               />
+              <FieldError message={errors.name?.message} />
             </div>
 
             <div>
@@ -151,12 +160,11 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                 type="number"
                 step="any"
                 min="0"
-                className={inputClass()}
+                className={inputClass(!!errors.quantity)}
                 placeholder="Ex: 10"
-                {...register('quantity', {
-                  setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
-                })}
+                {...register('quantity', { setValueAs: optionalNumber })}
               />
+              <FieldError message={errors.quantity?.message} />
             </div>
 
             {showAvgPrice && (
@@ -172,8 +180,10 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                       value={field.value ?? 0}
                       onChange={(v) => field.onChange(v === 0 ? null : v)}
                       currency={selectedCurrency}
+                      hasError={!!errors.avg_price}
                       className="mt-1"
                     />
+                    <FieldError message={errors.avg_price?.message} />
                   </div>
                 )}
               />
@@ -185,12 +195,12 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                 name="category"
                 control={control}
                 render={({ field }) => {
-                  const selected = CATEGORIES.find((c) => c.key === field.value)
+                  const selected = ASSET_CATEGORIES.find((c) => c.key === field.value)
                   return (
                     <Select.Root value={field.value} onValueChange={field.onChange}>
                       <Select.Trigger
                         className={clsx(
-                          inputClass(),
+                          inputClass(!!errors.category),
                           'flex items-center justify-between'
                         )}
                       >
@@ -214,7 +224,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                           className="z-50 min-w-[200px] rounded-lg border border-border bg-card p-1 shadow-lg"
                         >
                           <Select.Viewport>
-                            {CATEGORIES.map((c) => (
+                            {ASSET_CATEGORIES.map((c) => (
                               <Select.Item
                                 key={c.key}
                                 value={c.key}
@@ -237,6 +247,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                   )
                 }}
               />
+              <FieldError message={errors.category?.message} />
             </div>
 
             <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
@@ -250,10 +261,12 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                       value={field.value}
                       onChange={field.onChange}
                       currency={selectedCurrency}
+                      hasError={!!errors.amount}
                       className="mt-1"
                     />
                   )}
                 />
+                <FieldError message={errors.amount?.message} />
               </div>
 
               <div className="pb-0">
@@ -267,7 +280,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                       <Select.Root value={field.value} onValueChange={field.onChange}>
                         <Select.Trigger
                           className={clsx(
-                            inputClass(),
+                            inputClass(!!errors.currency),
                             'flex items-center justify-between gap-2 min-w-[110px]'
                           )}
                         >
@@ -306,6 +319,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                     )
                   }}
                 />
+                <FieldError message={errors.currency?.message} />
               </div>
             </div>
 
@@ -327,8 +341,10 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                           value={field.value ?? 0}
                           onChange={(v) => field.onChange(v === 0 ? null : v)}
                           currency="BRL"
+                          hasError={!!errors.dividendo_anual}
                           className="mt-1"
                         />
+                        <FieldError message={errors.dividendo_anual?.message} />
                       </div>
                     )}
                   />
@@ -341,12 +357,11 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                       step="0.01"
                       min="0"
                       max="100"
-                      className={inputClass()}
+                      className={inputClass(!!errors.dy_manual)}
                       placeholder="Ex: 8.5"
-                      {...register('dy_manual', {
-                        setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
-                      })}
+                      {...register('dy_manual', { setValueAs: optionalNumber })}
                     />
+                    <FieldError message={errors.dy_manual?.message} />
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground/70">
@@ -364,8 +379,10 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                             value={field.value ?? 0}
                             onChange={(v) => field.onChange(v === 0 ? null : v)}
                             currency="BRL"
+                            hasError={!!errors.lpa}
                             className="mt-1"
                           />
+                          <FieldError message={errors.lpa?.message} />
                         </div>
                       )}
                     />
@@ -379,8 +396,10 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                             value={field.value ?? 0}
                             onChange={(v) => field.onChange(v === 0 ? null : v)}
                             currency="BRL"
+                            hasError={!!errors.vpa}
                             className="mt-1"
                           />
+                          <FieldError message={errors.vpa?.message} />
                         </div>
                       )}
                     />
@@ -391,7 +410,8 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
 
             <div>
               <label className="text-sm text-muted-foreground">Observações (opcional)</label>
-              <input className={inputClass()} placeholder="Notas..." {...register('notes')} />
+              <input className={inputClass(!!errors.notes)} placeholder="Notas..." {...register('notes')} />
+              <FieldError message={errors.notes?.message} />
             </div>
 
             <div className="flex justify-end gap-3 pt-2">

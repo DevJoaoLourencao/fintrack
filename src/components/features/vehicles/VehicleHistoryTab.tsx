@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/features/ConfirmDialog'
 import { EditSaleDialog } from './EditSaleDialog'
 import { useRemoveVehicleSale } from '@/hooks/useVehicles'
 import { formatCurrency, formatDate } from '@/lib/dateUtils'
+import { saleProfit, sumSalesProfit } from '@/lib/vehicleUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 
 const HIDDEN_VALUE = '••••••'
@@ -29,7 +30,7 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
 
   const totalBought = filtered.reduce((sum, s) => sum + s.vehicle.purchase_price, 0)
   const totalSold = filtered.reduce((sum, s) => sum + s.total_sale_price, 0)
-  const totalProfit = totalSold - totalBought
+  const totalProfit = sumSalesProfit(filtered)
 
   return (
     <div className="space-y-4">
@@ -70,7 +71,7 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
       {!isLoading && filtered.length > 0 && (
         <div className="rounded-xl border border-border bg-card divide-y divide-border">
           {filtered.map((sale) => {
-            const profit = sale.total_sale_price - sale.vehicle.purchase_price
+            const profit = saleProfit(sale)
             const isProfit = profit >= 0
 
             return (
@@ -172,10 +173,9 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
         confirmLabel="Excluir"
         onConfirm={() => {
           if (confirmDelete) {
-            removeSale.mutate(
-              { saleId: confirmDelete.id, vehicleId: confirmDelete.vehicle_id },
-              { onSuccess: () => setConfirmDelete(null) }
-            )
+            removeSale.mutate(confirmDelete, {
+              onSuccess: () => setConfirmDelete(null),
+            })
           }
         }}
         loading={removeSale.isPending}

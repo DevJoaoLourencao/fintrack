@@ -4,13 +4,16 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import * as Dialog from '@radix-ui/react-dialog'
 import { clsx } from 'clsx'
-import type { InvestmentSnapshot, InvestmentAsset, AssetCategory } from '@/domain'
+import type { InvestmentSnapshot, InvestmentAsset } from '@/domain'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
-import { useAddSnapshot, useUpdateSnapshot } from '@/hooks/useInvestments'
-import { useExchangeRate } from '@/hooks/useExchangeRate'
-import { useBrapiQuotes, useBrapiCryptoQuotes } from '@/hooks/useBrapiQuotes'
-import { formatCurrency } from '@/lib/dateUtils'
+import {
+  useAddSnapshot,
+  useInvestmentSnapshotsQuery,
+  useUpdateSnapshot,
+} from '@/hooks/useInvestments'
+import { useAssetValuation } from '@/hooks/useAssetValuation'
+import { formatCurrency, formatDate, todayISO } from '@/lib/dateUtils'
 
 const schema = z.object({
   date: z.string().min(1, 'Data obrigatória'),
@@ -53,20 +56,9 @@ export function InvestmentDialog({ open, onOpenChange, snapshot, currentAssets =
   const add = useAddSnapshot()
   const update = useUpdateSnapshot()
   const isPending = add.isPending || update.isPending
-  const { data: usdRate } = useExchangeRate()
-
-  const stockTickers = currentAssets
-    .filter((a) => ['acoes', 'fiis', 'internacional'].includes(a.category))
-    .map((a) => a.name.toUpperCase().trim())
-  const cryptoTickers = currentAssets
-    .filter((a) => a.category === 'cripto')
-    .map((a) => a.name.toUpperCase().trim())
-  const { data: stockQuotes = [] } = useBrapiQuotes(stockTickers)
-  const { data: cryptoQuotes = [] } = useBrapiCryptoQuotes(cryptoTickers)
-  const liveQuoteMap = new Map<string, number>([
-    ...stockQuotes.map((q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const),
-    ...cryptoQuotes.map((q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const),
-  ])
+  const { data: snapshots = [] } = useInvestmentSnapshotsQuery()
+  const { byCategory, usdRate, priceMap, usdRateMissing } =
+    useAssetValuation(currentAssets)
 
   const hasUsdAssets = currentAssets.some((a) => a.currency === 'USD')
 
@@ -78,7 +70,7 @@ export function InvestmentDialog({ open, onOpenChange, snapshot, currentAssets =
   useEffect(() => {
     if (open) {
       reset({
-        date: snapshot?.date ?? new Date().toISOString().slice(0, 10),
+        date: snapshot?.date ?? todayISO(),
         acoes: snapshot?.acoes ?? 0,
         fiis: snapshot?.fiis ?? 0,
         cripto: snapshot?.cripto ?? 0,
@@ -93,24 +85,20 @@ export function InvestmentDialog({ open, onOpenChange, snapshot, currentAssets =
   const values = watch(['acoes', 'fiis', 'cripto', 'internacional', 'renda_fixa', 'reserva_oportunidade'])
   const total = values.reduce((s, v) => s + (v ?? 0), 0)
 
-  function toBrl(asset: InvestmentAsset): number {
-    const livePrice = liveQuoteMap.get(asset.name.toUpperCase().trim())
-    const amount = livePrice != null && asset.quantity != null
-      ? asset.quantity * livePrice
-      : asset.amount
-    if (asset.currency === 'USD' && usdRate) return amount * usdRate
-    return amount
-  }
+  const selectedDate = watch('date')
+  // Snapshots already registered for the chosen date (the one being edited does
+  // not count as a duplicate of itself).
+  const duplicateCount = snapshots.filter(
+    (s) => s.date === selectedDate && s.id !== snapshot?.id
+  ).length
 
   function fillFromAssets() {
-    const sumByCategory = (cat: AssetCategory) =>
-      currentAssets.filter((a) => a.category === cat).reduce((s, a) => s + toBrl(a), 0)
-    setValue('acoes', sumByCategory('acoes'))
-    setValue('fiis', sumByCategory('fiis'))
-    setValue('cripto', sumByCategory('cripto'))
-    setValue('internacional', sumByCategory('internacional'))
-    setValue('renda_fixa', sumByCategory('renda_fixa'))
-    setValue('reserva_oportunidade', sumByCategory('reserva_oportunidade'))
+    setValue('acoes', byCategory.acoes)
+    setValue('fiis', byCategory.fiis)
+    setValue('cripto', byCategory.cripto)
+    setValue('internacional', byCategory.internacional)
+    setValue('renda_fixa', byCategory.renda_fixa)
+    setValue('reserva_oportunidade', byCategory.reserva_oportunidade)
   }
 
   function onSubmit(data: FormValues) {
@@ -128,7 +116,7 @@ export function InvestmentDialog({ open, onOpenChange, snapshot, currentAssets =
     if (isEditing) {
       update.mutate({ id: snapshot.id, data: payload }, { onSuccess: () => onOpenChange(false) })
     } else {
-      add.mutate({ data: payload, assets: currentAssets, quoteMap: liveQuoteMap.size > 0 ? liveQuoteMap : undefined }, { onSuccess: () => onOpenChange(false) })
+      add.mutate({ data: payload, assets: currentAssets, quoteMap: priceMap.size > 0 ? priceMap : undefined }, { onSuccess: () => onOpenChange(false) })
     }
   }
 
@@ -147,16 +135,19 @@ export function InvestmentDialog({ open, onOpenChange, snapshot, currentAssets =
                 <button
                   type="button"
                   onClick={fillFromAssets}
-                  disabled={hasUsdAssets && !usdRate}
+                  disabled={usdRateMissing}
                   className="w-full rounded-md border border-dashed border-border py-2 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Preencher da carteira
                 </button>
                 {hasUsdAssets && (
-                  <p className="text-center text-xs text-muted-foreground">
+                  <p className={clsx(
+                    'text-center text-xs',
+                    usdRateMissing ? 'text-yellow-600 dark:text-yellow-400' : 'text-muted-foreground'
+                  )}>
                     {usdRate
                       ? <>Ativos em USD convertidos com cotação de <span className="font-semibold text-foreground">{formatCurrency(usdRate)}</span></>
-                      : 'Buscando cotação do dólar…'}
+                      : 'Conversão USD indisponível — não é possível preencher da carteira.'}
                   </p>
                 )}
               </div>
@@ -165,6 +156,14 @@ export function InvestmentDialog({ open, onOpenChange, snapshot, currentAssets =
             <div>
               <label className="text-sm text-muted-foreground">Data</label>
               <input type="date" className={inputClass()} {...register('date')} />
+              {duplicateCount > 0 && (
+                <p className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
+                  {duplicateCount === 1
+                    ? `Já existe um snapshot registrado em ${formatDate(selectedDate)}.`
+                    : `Já existem ${duplicateCount} snapshots registrados em ${formatDate(selectedDate)}.`}
+                  {' '}Registrar outro criará uma duplicata.
+                </p>
+              )}
             </div>
 
             <div className="space-y-3">

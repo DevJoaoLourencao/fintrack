@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/features/ConfirmDialog'
 import { useMarkInstallmentPaid, useUnmarkInstallmentPaid, useRemoveVehicleSale, useAddExtraPayment } from '@/hooks/useVehicles'
 import { formatCurrency } from '@/lib/dateUtils'
+import { saleGrossRemaining, saleRemaining, sumSalesRemaining } from '@/lib/vehicleUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 
 const HIDDEN_VALUE = '••••••'
@@ -30,12 +31,13 @@ function ExtraPaymentDialog({
   const addExtra = useAddExtraPayment()
   const amount = parseFloat(value.replace(',', '.'))
   const isValid = !isNaN(amount) && amount > 0
+  const remaining = saleRemaining(sale)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!isValid) return
     addExtra.mutate(
-      { saleId: sale.id, currentExtraPaid: sale.extra_paid, amount },
+      { sale, amount },
       { onSuccess: () => { onOpenChange(false); setValue('') } }
     )
   }
@@ -73,6 +75,11 @@ function ExtraPaymentDialog({
               </p>
             )}
 
+            <p className="text-xs text-muted-foreground">
+              Saldo restante: <span className="font-medium text-foreground">{formatCurrency(remaining)}</span>
+              {isValid && amount >= remaining && ' · este pagamento quita a venda.'}
+            </p>
+
             <div className="flex justify-end gap-3 pt-1">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={addExtra.isPending}>
                 Cancelar
@@ -101,10 +108,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
     ? sales.filter((s) => s.vehicle.name.toLowerCase().includes(search.toLowerCase()))
     : sales
 
-  const totalRemaining = filtered.reduce(
-    (sum, s) => sum + Math.max(0, (s.installments_count - s.installments_paid) * s.installments_amount - s.extra_paid),
-    0
-  )
+  const totalRemaining = sumSalesRemaining(filtered)
 
   return (
     <div className="space-y-4">
@@ -141,12 +145,11 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
       )}
 
       {!isLoading && filtered.map((sale) => {
-        const remaining = sale.installments_count - sale.installments_paid
         const progressPct = sale.installments_count > 0
           ? (sale.installments_paid / sale.installments_count) * 100
           : 100
-        const grossRemaining = remaining * sale.installments_amount
-        const remainingValue = Math.max(0, grossRemaining - sale.extra_paid)
+        const grossRemaining = saleGrossRemaining(sale)
+        const remainingValue = saleRemaining(sale)
         const canUnmark = sale.installments_paid > 0
 
         return (
@@ -256,7 +259,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
               </div>
             )}
 
-            {remaining > 0 && (
+            {remainingValue > 0 && (
               <Button
                 variant="ghost"
                 className="w-full border border-border text-xs"
@@ -286,10 +289,9 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
         confirmLabel="Cancelar venda"
         onConfirm={() => {
           if (confirmCancel) {
-            removeSale.mutate(
-              { saleId: confirmCancel.id, vehicleId: confirmCancel.vehicle_id },
-              { onSuccess: () => setConfirmCancel(null) }
-            )
+            removeSale.mutate(confirmCancel, {
+              onSuccess: () => setConfirmCancel(null),
+            })
           }
         }}
         loading={removeSale.isPending}

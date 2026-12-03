@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Invoice, InvoiceCreate } from '@/domain'
 import { invoiceService } from '@/services/invoices'
 import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { queryKeys } from './queryKeys'
 
 export function useInvoicesQuery() {

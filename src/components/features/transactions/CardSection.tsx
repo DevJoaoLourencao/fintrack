@@ -15,10 +15,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
+  ExclamationTriangleIcon,
   Pencil1Icon,
 } from "@radix-ui/react-icons";
 import { clsx } from "clsx";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { InstallmentRow } from "./InstallmentRow";
 
 const HIDDEN_VALUE = "••••••";
@@ -33,6 +34,79 @@ interface InvoiceDialogProps {
   existing: Invoice | null;
 }
 
+// The amount lives inside the portal, which Radix unmounts on close, so it
+// seeds from `existing` on every open. Keeping it in the always-mounted parent
+// required a resync effect, the pattern that silently shows stale values.
+function InvoiceForm({
+  card,
+  month,
+  existing,
+  onDone,
+}: {
+  card: Card;
+  month: string;
+  existing: Invoice | null;
+  onDone: () => void;
+}) {
+  const [amount, setAmount] = useState(() => existing?.amount ?? 0);
+  const upsert = useUpsertInvoice();
+  const remove = useDeleteInvoice();
+
+  function handleSave() {
+    if (amount <= 0) return;
+    upsert.mutate({ card_id: card.id, month, amount }, { onSuccess: onDone });
+  }
+
+  function handleDelete() {
+    if (!existing) return;
+    remove.mutate(existing.id, { onSuccess: onDone });
+  }
+
+  return (
+    <>
+      <div>
+        <label htmlFor="invoice-amount" className="text-sm text-muted-foreground">
+          Valor total da fatura
+        </label>
+        <CurrencyInput
+          id="invoice-amount"
+          value={amount}
+          onChange={setAmount}
+          className="mt-1"
+        />
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
+        {existing ? (
+          <Button
+            variant="ghost"
+            className="text-xs text-red-500 hover:text-red-600"
+            onClick={handleDelete}
+            loading={remove.isPending}
+            disabled={upsert.isPending}
+          >
+            Remover
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            onClick={onDone}
+            disabled={upsert.isPending || remove.isPending}
+          >
+            Cancelar
+          </Button>
+          <Button onClick={handleSave} disabled={amount <= 0} loading={upsert.isPending}>
+            Salvar
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function InvoiceDialog({
   open,
   onOpenChange,
@@ -40,27 +114,6 @@ function InvoiceDialog({
   month,
   existing,
 }: InvoiceDialogProps) {
-  const [amount, setAmount] = useState(0);
-  const upsert = useUpsertInvoice();
-  const remove = useDeleteInvoice();
-
-  useEffect(() => {
-    if (open) setAmount(existing ? existing.amount : 0);
-  }, [open, existing]);
-
-  function handleSave() {
-    if (amount <= 0) return;
-    upsert.mutate(
-      { card_id: card.id, month, amount },
-      { onSuccess: () => onOpenChange(false) },
-    );
-  }
-
-  function handleDelete() {
-    if (!existing) return;
-    remove.mutate(existing.id, { onSuccess: () => onOpenChange(false) });
-  }
-
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -79,52 +132,12 @@ function InvoiceDialog({
             </span>
           </p>
 
-          <div>
-            <label
-              htmlFor="invoice-amount"
-              className="text-sm text-muted-foreground"
-            >
-              Valor total da fatura
-            </label>
-            <CurrencyInput
-              id="invoice-amount"
-              value={amount}
-              onChange={setAmount}
-              className="mt-1"
-            />
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-3">
-            {existing ? (
-              <Button
-                variant="ghost"
-                className="text-xs text-red-500 hover:text-red-600"
-                onClick={handleDelete}
-                loading={remove.isPending}
-                disabled={upsert.isPending}
-              >
-                Remover
-              </Button>
-            ) : (
-              <span />
-            )}
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                onClick={() => onOpenChange(false)}
-                disabled={upsert.isPending || remove.isPending}
-              >
-                Cancelar
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={amount <= 0}
-                loading={upsert.isPending}
-              >
-                Salvar
-              </Button>
-            </div>
-          </div>
+          <InvoiceForm
+            card={card}
+            month={month}
+            existing={existing}
+            onDone={() => onOpenChange(false)}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -160,7 +173,12 @@ function CardRow({
 }: CardRowProps) {
   const trackedTotal = items.reduce((sum, i) => sum + i.amount, 0);
   const displayTotal = invoice ? invoice.amount : trackedTotal;
+  // Difference between the registered invoice and what is tracked item by item.
+  // Negative means the invoice is smaller than the tracked items, which used to
+  // be hidden entirely — leaving the expanded rows visibly adding up to more
+  // than the card total with no explanation.
   const outrosValue = invoice ? invoice.amount - trackedTotal : 0;
+  const trackedExceedsInvoice = outrosValue < -0.005;
   const isPaid = invoice
     ? invoice.paid
     : items.length > 0 && items.every((i) => i.paid);
@@ -294,6 +312,20 @@ function CardRow({
             <InstallmentRow key={item.id} item={item} hidePaidToggle />
           ))}
 
+          {/* Tracked items add up to more than the registered invoice */}
+          {trackedExceedsInvoice && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50/60 px-4 py-2.5 dark:border-amber-500/30 dark:bg-amber-950/20">
+              <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                Os lançamentos rastreados somam{" "}
+                {hideValues ? HIDDEN_VALUE : formatCurrency(trackedTotal)}, acima
+                da fatura registrada de{" "}
+                {hideValues ? HIDDEN_VALUE : formatCurrency(invoice!.amount)}.
+                Vale revisar a fatura ou os lançamentos.
+              </p>
+            </div>
+          )}
+
           {/* Outros lançamentos — difference between invoice and tracked items */}
           {outrosValue > 0 && (
             <div className="flex items-center gap-4 rounded-lg border border-border bg-muted/40 px-4 py-3">
@@ -367,17 +399,11 @@ export function CardSection({ month, cardItems }: CardSectionProps) {
 
   if (relevantCards.length === 0) return null;
 
-  const sectionTotal = (() => {
-    let total = 0
-    const counted = new Set<string>()
-    for (const card of relevantCards) {
-      const inv = invoiceByCard.get(card.id)
-      const items = cardItems.filter((i) => i.transaction.card_id === card.id)
-      total += inv ? inv.amount : items.reduce((s, i) => s + i.amount, 0)
-      counted.add(card.id)
-    }
-    return total
-  })()
+  const sectionTotal = relevantCards.reduce((total, card) => {
+    const inv = invoiceByCard.get(card.id)
+    const items = cardItems.filter((i) => i.transaction.card_id === card.id)
+    return total + (inv ? inv.amount : items.reduce((s, i) => s + i.amount, 0))
+  }, 0)
 
   function toggleCard(cardId: string) {
     setExpandedCards((prev) => {

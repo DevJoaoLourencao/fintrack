@@ -8,6 +8,7 @@ import type { Vehicle } from '@/domain'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useAddVehicle, useUpdateVehicle } from '@/hooks/useVehicles'
+import { todayISO } from '@/lib/dateUtils'
 
 const schema = z.object({
   name: z.string().min(1, 'Descrição obrigatória'),
@@ -50,7 +51,7 @@ export function VehicleDialog({ open, onOpenChange, vehicle }: Props) {
         name: vehicle?.name ?? '',
         category: vehicle?.category ?? 'moto',
         purchase_price: vehicle?.purchase_price ?? 0,
-        purchase_date: vehicle?.purchase_date ?? new Date().toISOString().slice(0, 10),
+        purchase_date: vehicle?.purchase_date ?? todayISO(),
         notes: vehicle?.notes ?? '',
       })
     }

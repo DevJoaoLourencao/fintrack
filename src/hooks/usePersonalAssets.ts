@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PersonalAssetCreate } from '@/domain'
 import { personalAssetService } from '@/services/personalAssets'
 import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { queryKeys } from './queryKeys'
 
 export function usePersonalAssetsQuery() {

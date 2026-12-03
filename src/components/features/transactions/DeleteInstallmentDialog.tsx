@@ -29,6 +29,8 @@ export function DeleteInstallmentDialog({
   const isMulti = item.transaction.total_installments > 1
   const showChoices = isRecurring || isMulti
   const loading = loadingOne || loadingAll || loadingFromHere
+  const [y, m] = item.due_date.split('-')
+  const monthLabel = `${m}/${y}`
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -53,24 +55,22 @@ export function DeleteInstallmentDialog({
               >
                 <p className="text-sm font-medium text-foreground">Só este mês</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Remove apenas a ocorrência de {item.due_date.slice(0, 7).split('-').reverse().join('/')}
+                  Remove apenas a ocorrência de {monthLabel}
                 </p>
               </button>
 
-              {/* Este e próximos — for recurring/subscription */}
-              {isRecurring && (
-                <button
-                  type="button"
-                  className="w-full rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left transition-colors hover:bg-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:opacity-50 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:bg-orange-950/30"
-                  onClick={onDeleteFromHere}
-                  disabled={loading}
-                >
-                  <p className="text-sm font-medium text-orange-700 dark:text-orange-400">Este e próximos</p>
-                  <p className="mt-0.5 text-xs text-orange-600 dark:text-orange-500">
-                    Remove a partir de {item.due_date.slice(0, 7).split('-').reverse().join('/')} em diante · histórico anterior preservado
-                  </p>
-                </button>
-              )}
+              {/* Este e próximos — any lançamento that spans more than one month */}
+              <button
+                type="button"
+                className="w-full rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left transition-colors hover:bg-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:opacity-50 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:bg-orange-950/30"
+                onClick={onDeleteFromHere}
+                disabled={loading}
+              >
+                <p className="text-sm font-medium text-orange-700 dark:text-orange-400">Este e próximos</p>
+                <p className="mt-0.5 text-xs text-orange-600 dark:text-orange-500">
+                  Remove a partir de {monthLabel} em diante · {isRecurring ? 'histórico anterior preservado' : 'parcelas anteriores preservadas'}
+                </p>
+              </button>
 
               {/* Parcelamento inteiro — only for non-recurring multi-installment */}
               {isMulti && !isRecurring && (

@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { RichInstallment } from '@/domain'
+import type { ActiveInstallmentGroup, Card, RichInstallment } from '@/domain'
 import { installmentService } from '@/services/installments'
 import { invoiceService } from '@/services/invoices'
+import { transactionService } from '@/services/transactions'
+import { cardService } from '@/services/cards'
 import { useAuthStore } from '@/stores/authStore'
 import { useFiltersStore } from '@/stores/filtersStore'
-import { useToast } from '@/components/ui/Toast'
-import { addMonths, formatMonth } from '@/lib/dateUtils'
+import { useToast } from '@/stores/toastStore'
+import { addMonths, formatMonth, todayISO } from '@/lib/dateUtils'
 import { computeHybridByCategory, computeHybridTotal } from '@/lib/invoiceUtils'
+import { generateInstallmentsRange } from '@/lib/installmentUtils'
 import { queryKeys } from './queryKeys'
 import { useInvoicesQuery } from './useInvoices'
 
@@ -87,7 +90,7 @@ export function useSpendingTrend() {
 export function useActiveInstallmentGroups() {
   const userId = useAuthStore((s) => s.user!.id)
   const { selectedMonth } = useFiltersStore()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayISO()
   const fromDate = selectedMonth > today.slice(0, 7) ? `${selectedMonth}-01` : today
   return useQuery({
     queryKey: [...queryKeys.activeInstallments(userId), fromDate],
@@ -98,7 +101,6 @@ export function useActiveInstallmentGroups() {
 
 export function useDeleteFromDateOnward() {
   const userId = useAuthStore((s) => s.user!.id)
-  const { selectedMonth } = useFiltersStore()
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
@@ -106,10 +108,7 @@ export function useDeleteFromDateOnward() {
     mutationFn: ({ transactionId, fromDueDate }: { transactionId: string; fromDueDate: string }) =>
       installmentService.deleteFromDateOnward(transactionId, fromDueDate),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.activeInstallments(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions(userId) })
       toast({ title: 'Lançamento excluído a partir deste mês.' })
     },
@@ -128,35 +127,174 @@ export function useMarkCardPaid() {
   return useMutation({
     mutationFn: ({ installmentIds, paid }: { installmentIds: string[]; paid: boolean }) =>
       installmentService.setPaidBulk(installmentIds, paid),
-    onSuccess: () => {
+    onSuccess: (_data, { paid }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
       queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      toast({ title: 'Fatura marcada como paga.' })
+      toast({ title: paid ? 'Fatura marcada como paga.' : 'Fatura marcada como pendente.' })
     },
-    onError: (err: Error) => {
-      toast({ title: 'Erro ao pagar fatura', description: err.message, variant: 'destructive' })
+    onError: (err: Error, { paid }) => {
+      toast({
+        title: paid ? 'Erro ao pagar fatura' : 'Erro ao reabrir fatura',
+        description: err.message,
+        variant: 'destructive',
+      })
     },
   })
 }
 
 export function useDeleteInstallment() {
   const userId = useAuthStore((s) => s.user!.id)
-  const { selectedMonth } = useFiltersStore()
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (installmentId: string) => installmentService.deleteOne(installmentId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.activeInstallments(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions(userId) })
       toast({ title: 'Parcela excluída.' })
     },
     onError: (err: Error) => {
       toast({ title: 'Erro ao excluir parcela', description: err.message, variant: 'destructive' })
+    },
+  })
+}
+
+/** Which installments a value change applies to. */
+export type AmountScope = 'one' | 'forward'
+
+export interface UpdateInstallmentInput {
+  item: RichInstallment
+  description: string
+  categoryId: string
+  amount: number
+  scope: AmountScope
+}
+
+/**
+ * Edits a lançamento from one of its installments.
+ *
+ * Description and category live on the transaction, so they always apply to
+ * every month. The value is scoped: `one` touches just this installment,
+ * `forward` rewrites every unpaid installment from this due date on — and, for
+ * recurring charges, also updates `total_amount` so the auto-extension keeps
+ * generating the new value instead of silently reverting to the old one.
+ */
+export function useUpdateInstallment() {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ item, description, categoryId, amount, scope }: UpdateInstallmentInput) => {
+      const txChanged =
+        description !== item.transaction.description || categoryId !== item.transaction.category_id
+      const amountChanged = amount !== item.amount
+      const propagates = amountChanged && scope === 'forward'
+      const syncsMonthly = propagates && item.transaction.is_recurring
+
+      if (txChanged || syncsMonthly) {
+        await transactionService.update(item.transaction_id, {
+          ...(txChanged ? { description, category_id: categoryId } : {}),
+          ...(syncsMonthly ? { total_amount: amount } : {}),
+        })
+      }
+
+      if (amountChanged) {
+        if (propagates) {
+          await installmentService.updateUnpaidFrom(item.transaction_id, item.due_date, amount)
+        } else {
+          await installmentService.updateAmount(item.id, amount)
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
+      toast({ title: 'Lançamento atualizado.' })
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Erro ao atualizar', description: err.message, variant: 'destructive' })
+    },
+  })
+}
+
+export interface UpdateInstallmentGroupInput {
+  group: ActiveInstallmentGroup
+  description: string
+  categoryId: string
+  amount: number
+  totalInstallments: number
+  purchaseDate: string
+}
+
+/**
+ * Edits a whole parcelamento: description, category, per-installment value,
+ * number of installments and purchase date. Growing the count generates the
+ * missing installments, shrinking it drops the unpaid tail, and changing the
+ * purchase date reschedules every unpaid due date against the card's cycle.
+ */
+export function useUpdateInstallmentGroup() {
+  const userId = useAuthStore((s) => s.user!.id)
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      group,
+      description,
+      categoryId,
+      amount,
+      totalInstallments,
+      purchaseDate,
+    }: UpdateInstallmentGroupInput) => {
+      let card: Card | undefined
+      if (group.card_id) {
+        const cached = queryClient.getQueryData<Card[]>(queryKeys.cards(userId))
+        const cards = cached ?? (await cardService.list(userId))
+        card = cards.find((c) => c.id === group.card_id)
+      }
+
+      const txUpdate: Parameters<typeof transactionService.update>[1] = {
+        description,
+        category_id: categoryId,
+      }
+
+      if (amount !== group.monthlyAmount) {
+        await installmentService.updateAllUnpaid(group.transactionId, amount)
+      }
+
+      if (totalInstallments !== group.totalInstallments) {
+        txUpdate.total_installments = totalInstallments
+        txUpdate.total_amount = totalInstallments * amount
+
+        if (totalInstallments > group.totalInstallments) {
+          await installmentService.createBatchSafe(
+            generateInstallmentsRange(
+              group.transactionId,
+              group.totalInstallments + 1,
+              totalInstallments,
+              purchaseDate,
+              amount,
+              card,
+            )
+          )
+        } else {
+          await installmentService.deleteUnpaidAfter(group.transactionId, totalInstallments)
+        }
+      }
+
+      if (purchaseDate !== group.purchase_date) {
+        txUpdate.purchase_date = purchaseDate
+        await installmentService.updateDueDates(group.transactionId, purchaseDate, card)
+      }
+
+      await transactionService.update(group.transactionId, txUpdate)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
+      toast({ title: 'Parcelamento atualizado.' })
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Erro ao atualizar', description: err.message, variant: 'destructive' })
     },
   })
 }

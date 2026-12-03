@@ -3,6 +3,7 @@ import { SummaryCards } from '@/components/features/dashboard/SummaryCards'
 import { PatrimonioChart } from '@/components/features/dashboard/PatrimonioChart'
 import { SpendingTrendChart } from '@/components/features/dashboard/SpendingTrendChart'
 import { OverviewWidgets } from '@/components/features/dashboard/OverviewWidgets'
+import { UpcomingBills } from '@/components/features/dashboard/UpcomingBills'
 import { useInstallmentsByMonthForDashboard } from '@/hooks/useInstallments'
 import { useFiltersStore } from '@/stores/filtersStore'
 import { useNavStore } from '@/stores/navStore'
@@ -41,6 +42,7 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {showPatrimonio && <PatrimonioChart hideValues={hideValues} />}
           {showLancamentos && <SpendingTrendChart />}
+          {showLancamentos && <UpcomingBills />}
         </div>
       )}
 

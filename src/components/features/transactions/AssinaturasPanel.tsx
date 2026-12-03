@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { clsx } from 'clsx'
 import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons'
 import type { RichInstallment } from '@/domain'
 import { formatCurrency } from '@/lib/dateUtils'
@@ -40,8 +39,8 @@ export function AssinaturasPanel({ items }: AssinaturasPanelProps) {
             {fmt(monthlyTotal)}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span>
           </span>
           {collapsed
-            ? <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
-            : <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+            ? <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+            : <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
           }
         </div>
       </button>

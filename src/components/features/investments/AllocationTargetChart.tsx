@@ -2,17 +2,9 @@ import { useState } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cross2Icon, GearIcon } from '@radix-ui/react-icons'
-import type { AssetCategory } from '@/domain'
+import type { AllocationTarget } from '@/domain'
+import { ASSET_CATEGORIES } from '@/lib/assetUtils'
 import { useAllocationTargetsQuery, useSaveAllocationTargets } from '@/hooks/useAllocationTargets'
-
-const CATEGORIES: { key: AssetCategory; label: string; color: string }[] = [
-  { key: 'acoes',                label: 'Ações',                    color: '#6366f1' },
-  { key: 'fiis',                 label: 'FIIs',                     color: '#f59e0b' },
-  { key: 'cripto',               label: 'Cripto',                   color: '#f97316' },
-  { key: 'internacional',        label: 'Internacional',            color: '#8b5cf6' },
-  { key: 'renda_fixa',           label: 'Renda Fixa',              color: '#10b981' },
-  { key: 'reserva_oportunidade', label: 'Reserva de Oportunidade', color: '#06b6d4' },
-]
 
 interface ChartEntry {
   name: string
@@ -25,12 +17,12 @@ function CustomTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null
   const entry = payload[0].payload as ChartEntry
   return (
-    <div className="rounded-lg border border-border bg-neutral-900 px-3 py-2 shadow-lg">
+    <div className="rounded-lg border border-border bg-card px-3 py-2 shadow-lg">
       <div className="flex items-center gap-2 mb-1">
         <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
-        <span className="text-xs font-semibold text-white">{entry.name}</span>
+        <span className="text-xs font-semibold text-foreground">{entry.name}</span>
       </div>
-      <p className="text-xs text-neutral-400">{entry.value.toFixed(1)}% da meta</p>
+      <p className="text-xs text-muted-foreground">{entry.value.toFixed(1)}% da meta</p>
     </div>
   )
 }
@@ -50,37 +42,49 @@ function CustomLabel({ cx, cy, midAngle, innerRadius, outerRadius, payload }: an
   )
 }
 
-function ConfigDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { data: targets = [] } = useAllocationTargetsQuery()
-  const save = useSaveAllocationTargets()
-
-  const initial = Object.fromEntries(
-    CATEGORIES.map((c) => {
+function seedValues(targets: AllocationTarget[]): Record<string, string> {
+  return Object.fromEntries(
+    ASSET_CATEGORIES.map((c) => {
       const t = targets.find((t) => t.category === c.key)
       return [c.key, t ? String(t.target_pct) : '0']
     })
   )
-  const [values, setValues] = useState<Record<string, string>>(initial)
+}
 
-  const sum = CATEGORIES.reduce((s, c) => s + (parseFloat(values[c.key]) || 0), 0)
+// Signature of the loaded targets. Used as the dialog's `key` so its inputs are
+// re-seeded whenever the saved targets change — including when the query
+// resolves while the dialog is already open.
+function targetsSignature(targets: AllocationTarget[], isLoading: boolean): string {
+  if (isLoading) return 'loading'
+  return `targets:${targets
+    .map((t) => `${t.category}=${t.target_pct}`)
+    .sort()
+    .join(',')}`
+}
+
+function ConfigDialog({
+  open,
+  onOpenChange,
+  targets,
+  isLoading,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  targets: AllocationTarget[]
+  isLoading: boolean
+}) {
+  const save = useSaveAllocationTargets()
+
+  // Seeded at mount; the parent mounts this only once the dialog is open and
+  // remounts it when the targets change, so the inputs never start at 0%.
+  const [values, setValues] = useState<Record<string, string>>(() => seedValues(targets))
+
+  const sum = ASSET_CATEGORIES.reduce((s, c) => s + (parseFloat(values[c.key]) || 0), 0)
   const isValid = Math.abs(sum - 100) < 0.01
 
-  function handleOpen(o: boolean) {
-    if (o) {
-      setValues(
-        Object.fromEntries(
-          CATEGORIES.map((c) => {
-            const t = targets.find((t) => t.category === c.key)
-            return [c.key, t ? String(t.target_pct) : '0']
-          })
-        )
-      )
-    }
-    onOpenChange(o)
-  }
-
   function handleSave() {
-    const parsed = CATEGORIES.map((c) => ({
+    if (!isValid) return
+    const parsed = ASSET_CATEGORIES.map((c) => ({
       category: c.key,
       target_pct: parseFloat(values[c.key]) || 0,
     }))
@@ -88,7 +92,7 @@ function ConfigDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpen}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none">
@@ -106,7 +110,7 @@ function ConfigDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           </p>
 
           <div className="space-y-3">
-            {CATEGORIES.map((c) => (
+            {ASSET_CATEGORIES.map((c) => (
               <div key={c.key} className="flex items-center gap-3">
                 <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <span className="flex-1 text-sm text-foreground">{c.label}</span>
@@ -126,11 +130,19 @@ function ConfigDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             ))}
           </div>
 
-          <div className={`mt-4 flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium ${
+          <div className={`mt-4 flex flex-col gap-0.5 rounded-lg px-3 py-2 text-sm font-medium ${
             isValid ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'
           }`}>
-            <span>Total</span>
-            <span className="tabular-nums">{sum.toFixed(1)}%</span>
+            <div className="flex items-center justify-between">
+              <span>Total</span>
+              <span className="tabular-nums">{sum.toFixed(1)}%</span>
+            </div>
+            {!isValid && (
+              <span className="text-xs font-normal">
+                A soma precisa ser exatamente 100% para salvar
+                {sum > 100 ? ` (${(sum - 100).toFixed(1)}% a mais).` : ` (faltam ${(100 - sum).toFixed(1)}%).`}
+              </span>
+            )}
           </div>
 
           <div className="mt-5 flex gap-2 justify-end">
@@ -142,8 +154,8 @@ function ConfigDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             <button
               type="button"
               onClick={handleSave}
-              disabled={save.isPending}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              disabled={save.isPending || isLoading || !isValid}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {save.isPending ? 'Salvando…' : 'Salvar'}
             </button>
@@ -158,7 +170,7 @@ export function AllocationTargetChart() {
   const { data: targets = [], isLoading } = useAllocationTargetsQuery()
   const [configOpen, setConfigOpen] = useState(false)
 
-  const data = CATEGORIES
+  const data = ASSET_CATEGORIES
     .map((c) => {
       const t = targets.find((t) => t.category === c.key)
       return { name: c.label, value: t?.target_pct ?? 0, color: c.color }
@@ -230,7 +242,15 @@ export function AllocationTargetChart() {
         )}
       </div>
 
-      <ConfigDialog open={configOpen} onOpenChange={setConfigOpen} />
+      {configOpen && (
+        <ConfigDialog
+          key={targetsSignature(targets, isLoading)}
+          open
+          onOpenChange={setConfigOpen}
+          targets={targets}
+          isLoading={isLoading}
+        />
+      )}
     </>
   )
 }

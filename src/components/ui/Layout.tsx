@@ -8,19 +8,20 @@ import { useAuth } from '@/hooks/useAuth'
 import { useEnsureRecurring } from '@/hooks/useEnsureRecurring'
 import {
   ExitIcon, DashboardIcon, ListBulletIcon, GearIcon, LayersIcon,
-  BarChartIcon, HomeIcon, PersonIcon, EyeOpenIcon, EyeClosedIcon,
+  BarChartIcon, HomeIcon, PersonIcon, EyeOpenIcon, EyeClosedIcon, FileTextIcon,
   HamburgerMenuIcon, Cross2Icon, ChevronLeftIcon, ChevronRightIcon,
 } from '@radix-ui/react-icons'
 import { useNavStore } from '@/stores/navStore'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 
 const ALL_NAV_ITEMS = [
-  { to: '/dashboard',     key: null,             label: 'Dashboard',          icon: DashboardIcon },
-  { to: '/lancamentos',   key: 'lancamentos',    label: 'Lançamentos',        icon: ListBulletIcon },
-  { to: '/motos',         key: 'motos',          label: 'Loja de Veículos',   icon: LayersIcon },
-  { to: '/investimentos', key: 'investimentos',  label: 'Investimentos',      icon: BarChartIcon },
-  { to: '/bens',          key: 'bens',           label: 'Meus Bens',          icon: HomeIcon },
-  { to: '/configuracoes', key: null,             label: 'Configurações',      icon: GearIcon },
+  { to: '/dashboard',      key: null,             label: 'Dashboard',        icon: DashboardIcon },
+  { to: '/lancamentos',    key: 'lancamentos',    label: 'Lançamentos',      icon: ListBulletIcon },
+  { to: '/motos',          key: 'motos',          label: 'Loja de Veículos', icon: LayersIcon },
+  { to: '/investimentos',  key: 'investimentos',  label: 'Investimentos',    icon: BarChartIcon },
+  { to: '/bens',           key: 'bens',           label: 'Meus Bens',        icon: HomeIcon },
+  { to: '/financiamentos', key: 'financiamentos', label: 'Financiamentos',   icon: FileTextIcon },
+  { to: '/configuracoes',  key: null,             label: 'Configurações',    icon: GearIcon },
 ] as const
 
 // ── UserMenu ──────────────────────────────────────────────────────────────────
@@ -221,7 +222,12 @@ export function Layout() {
   const navigate = useNavigate()
   const { isVisible } = useNavStore()
   const { hideValues, toggle: toggleHideValues } = useHideValuesStore()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  // Tracks which route the menu was opened on. Deriving `mobileMenuOpen` from
+  // that closes it on navigation (including browser back/forward) without an
+  // effect that calls setState on every route change.
+  const [menu, setMenu] = useState<{ open: boolean; at: string }>({ open: false, at: pathname })
+  const mobileMenuOpen = menu.open && menu.at === pathname
+  const setMobileMenuOpen = (open: boolean) => setMenu({ open, at: pathname })
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   useEnsureRecurring()
 
@@ -229,10 +235,6 @@ export function Layout() {
     useNavStore.persist.rehydrate()
     useHideValuesStore.persist.rehydrate()
   }, [user?.id])
-
-  useEffect(() => {
-    setMobileMenuOpen(false)
-  }, [pathname])
 
   const navItems = ALL_NAV_ITEMS.filter((item) => item.key === null || isVisible(item.key))
 
@@ -315,7 +317,7 @@ export function Layout() {
             {/* Hamburger — animates to X when menu is open */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
             >

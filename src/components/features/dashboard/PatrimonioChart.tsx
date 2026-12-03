@@ -1,24 +1,23 @@
 import { useMemo } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { useInvestmentAssetsQuery } from '@/hooks/useInvestments'
-import { useExchangeRate } from '@/hooks/useExchangeRate'
-import { useBrapiQuotes, useBrapiCryptoQuotes } from '@/hooks/useBrapiQuotes'
+import { useAssetValuation } from '@/hooks/useAssetValuation'
 import { useVehiclesQuery } from '@/hooks/useVehicles'
 import { usePersonalAssetsQuery } from '@/hooks/usePersonalAssets'
-import type { InvestmentAsset, AssetCategory } from '@/domain'
+import type { AssetCategory } from '@/domain'
+import { ASSET_CATEGORIES } from '@/lib/assetUtils'
 import { formatCurrency } from '@/lib/dateUtils'
 import { useNavStore } from '@/stores/navStore'
 
-const SLICES = [
-  { key: 'acoes',                label: 'Ações',                    color: '#6366f1' },
-  { key: 'fiis',                 label: 'FIIs',                     color: '#f59e0b' },
-  { key: 'cripto',               label: 'Cripto',                   color: '#f97316' },
-  { key: 'internacional',        label: 'Internacional',            color: '#8b5cf6' },
-  { key: 'renda_fixa',           label: 'Renda Fixa',              color: '#10b981' },
-  { key: 'reserva_oportunidade', label: 'Reserva de Oportunidade', color: '#06b6d4' },
-  { key: 'veiculos',             label: 'Veículos',                 color: '#3b82f6' },
-  { key: 'bens',                 label: 'Bens Pessoais',            color: '#ec4899' },
+const SLICES: { key: string; label: string; color: string }[] = [
+  ...ASSET_CATEGORIES.map((c) => ({ key: c.key as string, label: c.label, color: c.color })),
+  { key: 'veiculos', label: 'Veículos',      color: '#3b82f6' },
+  { key: 'bens',     label: 'Bens Pessoais', color: '#ec4899' },
 ]
+
+const ZERO_BY_CATEGORY = Object.fromEntries(
+  ASSET_CATEGORIES.map((c) => [c.key, 0])
+) as Record<AssetCategory, number>
 
 const HIDDEN = '••••••'
 
@@ -44,29 +43,6 @@ function CustomTooltip({ active, payload, hideValues }: TooltipProps) {
   )
 }
 
-const BRAPI_STOCK_CATS: AssetCategory[] = ['acoes', 'fiis', 'internacional']
-
-function useLiveBrl(assets: InvestmentAsset[], usdRate: number | undefined) {
-  const stockTickers = assets
-    .filter((a) => BRAPI_STOCK_CATS.includes(a.category))
-    .map((a) => a.name.toUpperCase().trim())
-  const cryptoTickers = assets
-    .filter((a) => a.category === 'cripto')
-    .map((a) => a.name.toUpperCase().trim())
-  const { data: quotes = [] } = useBrapiQuotes(stockTickers)
-  const { data: cryptoQuotes = [] } = useBrapiCryptoQuotes(cryptoTickers)
-  const quoteMap = useMemo(() => new Map([
-    ...quotes.map((q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const),
-    ...cryptoQuotes.map((q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const),
-  ]), [quotes, cryptoQuotes])
-  return (asset: InvestmentAsset) => {
-    const livePrice = quoteMap.get(asset.name.toUpperCase().trim())
-    const amount = livePrice != null && asset.quantity != null ? asset.quantity * livePrice : asset.amount
-    if (asset.currency === 'USD' && usdRate) return amount * usdRate
-    return amount
-  }
-}
-
 export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
   const { isVisible } = useNavStore()
   const showInv  = isVisible('investimentos')
@@ -74,20 +50,15 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
   const showBens = isVisible('bens')
 
   const { data: assets = [], isLoading: l1 } = useInvestmentAssetsQuery()
-  const { data: usdRate } = useExchangeRate()
   const { data: vehicles = [], isLoading: l2 } = useVehiclesQuery()
   const { data: personalAssets = [], isLoading: l3 } = usePersonalAssetsQuery()
-  const toBrl = useLiveBrl(assets, usdRate)
+  const { byCategory, incomplete } = useAssetValuation(assets)
 
   const isLoading = l1 || l2 || l3
+  const isPartial = showInv && incomplete
 
   const { slices, total } = useMemo(() => {
-    const inv: Record<string, number> = {}
-    if (showInv) {
-      for (const a of assets) {
-        inv[a.category] = (inv[a.category] ?? 0) + toBrl(a)
-      }
-    }
+    const inv = showInv ? byCategory : ZERO_BY_CATEGORY
 
     const veiculos = showMot
       ? vehicles.filter((v) => v.status === 'active').reduce((s, v) => s + v.purchase_price, 0)
@@ -97,16 +68,7 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
       ? personalAssets.reduce((s, a) => s + (a.current_value ?? a.purchase_value), 0)
       : 0
 
-    const values: Record<string, number> = {
-      acoes:                inv['acoes']                ?? 0,
-      fiis:                 inv['fiis']                 ?? 0,
-      cripto:               inv['cripto']               ?? 0,
-      internacional:        inv['internacional']        ?? 0,
-      renda_fixa:           inv['renda_fixa']           ?? 0,
-      reserva_oportunidade: inv['reserva_oportunidade'] ?? 0,
-      veiculos,
-      bens,
-    }
+    const values: Record<string, number> = { ...inv, veiculos, bens }
 
     const sum = Object.values(values).reduce((s, v) => s + v, 0)
 
@@ -115,7 +77,7 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
       .filter((s) => s.value > 0)
 
     return { slices, total: sum }
-  }, [assets, usdRate, vehicles, personalAssets, showInv, showMot, showBens])
+  }, [byCategory, vehicles, personalAssets, showInv, showMot, showBens])
 
   if (isLoading) {
     return (
@@ -182,9 +144,16 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
       {/* Total */}
       <div className="mt-3 border-t border-border pt-3 flex items-center justify-between">
         <span className="text-xs text-muted-foreground">Total patrimônio</span>
-        <span className="text-sm font-bold tabular-nums text-foreground">
-          {hideValues ? HIDDEN : formatCurrency(total)}
-        </span>
+        <div className="text-right">
+          <span className="text-sm font-bold tabular-nums text-foreground">
+            {hideValues ? HIDDEN : formatCurrency(total)}
+          </span>
+          {isPartial && (
+            <p className="text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
+              conversão USD indisponível — total parcial
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )

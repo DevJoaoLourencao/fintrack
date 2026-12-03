@@ -209,8 +209,12 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                 {/* Expanded: individual assets */}
                 {hasItems && isExpanded && (
                   <div className="border-t border-border">
-                    <p className="px-4 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="px-4 pt-2.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Ativos no momento do snapshot
+                    </p>
+                    <p className="px-4 pb-1.5 text-[11px] text-muted-foreground/70">
+                      Composição da captura original. Editar o snapshot altera apenas os totais por
+                      categoria — esta lista continua refletindo a carteira do momento do registro.
                     </p>
                     <div className="divide-y divide-border/60">
                       {items.map((item) => {

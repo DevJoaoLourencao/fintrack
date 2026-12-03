@@ -1,8 +1,14 @@
 import { ConfirmDialog } from "@/components/features/ConfirmDialog";
 import type { AssetCategory, InvestmentAsset } from "@/domain";
-import { useBrapiCryptoQuotes, useBrapiQuotes } from "@/hooks/useBrapiQuotes";
+import { useAssetValuation } from "@/hooks/useAssetValuation";
 import { useRemoveAsset } from "@/hooks/useInvestments";
 import { useSelicRate } from "@/hooks/useSelicRate";
+import {
+  ASSET_CATEGORIES,
+  BRAPI_CATEGORIES,
+  assetKey,
+  assetNativeAmount,
+} from "@/lib/assetUtils";
 import { formatCurrency } from "@/lib/dateUtils";
 import { calcularPrecoTeto, classificarPrecoTeto } from "@/lib/precoTetoUtils";
 import type { BrapiFundamentals } from "@/services/brapi";
@@ -20,19 +26,6 @@ import { clsx } from "clsx";
 import { useState } from "react";
 import { AssetDialog } from "./AssetDialog";
 
-const CATEGORIES: { key: AssetCategory; label: string; color: string }[] = [
-  { key: "acoes", label: "Ações", color: "#6366f1" },
-  { key: "fiis", label: "FIIs", color: "#f59e0b" },
-  { key: "cripto", label: "Cripto", color: "#f97316" },
-  { key: "internacional", label: "Internacional", color: "#8b5cf6" },
-  { key: "renda_fixa", label: "Renda Fixa", color: "#10b981" },
-  {
-    key: "reserva_oportunidade",
-    label: "Reserva de Oportunidade",
-    color: "#06b6d4",
-  },
-];
-
 function formatUsd(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -42,31 +35,19 @@ function formatUsd(value: number): string {
 
 const HIDDEN_VALUE = "••••••";
 
+const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
+
 interface Props {
   assets: InvestmentAsset[];
   isLoading: boolean;
-  usdRate?: number;
   hideValues?: boolean;
   refreshing?: boolean;
   fundamentalsMap?: Map<string, BrapiFundamentals>;
 }
 
-const BRAPI_STOCK_CATEGORIES: AssetCategory[] = [
-  "acoes",
-  "fiis",
-  "internacional",
-];
-const BRAPI_CATEGORIES: AssetCategory[] = [
-  "acoes",
-  "fiis",
-  "internacional",
-  "cripto",
-];
-
 export function AssetList({
   assets,
   isLoading,
-  usdRate,
   hideValues = false,
   refreshing = false,
   fundamentalsMap,
@@ -91,31 +72,14 @@ export function AssetList({
   const remove = useRemoveAsset();
   const { data: selicData } = useSelicRate();
 
-  const stockTickers = assets
-    .filter((a) => BRAPI_STOCK_CATEGORIES.includes(a.category))
-    .map((a) => a.name.toUpperCase().trim());
-
-  const cryptoTickers = assets
-    .filter((a) => a.category === "cripto")
-    .map((a) => a.name.toUpperCase().trim());
-
   const {
-    data: quotes = [],
-    isFetching: stockLoading,
-    isError: stockError,
-  } = useBrapiQuotes(stockTickers);
-  const {
-    data: cryptoQuotes = [],
-    isFetching: cryptoLoading,
-    isError: cryptoError,
-  } = useBrapiCryptoQuotes(cryptoTickers);
-
-  const quotesLoading = stockLoading || cryptoLoading;
-  const quotesError = stockError && cryptoError;
-  const quoteMap = new Map([
-    ...quotes.map((q) => [q.symbol.toUpperCase(), q] as const),
-    ...cryptoQuotes.map((q) => [q.symbol.toUpperCase(), q] as const),
-  ]);
+    byCategory,
+    quoteMap,
+    priceMap,
+    toBrl,
+    quotesLoading,
+    quotesError,
+  } = useAssetValuation(assets);
 
   function toggleCategory(key: AssetCategory) {
     setCollapsedCategories((prev) => {
@@ -126,35 +90,22 @@ export function AssetList({
     });
   }
 
-  function toBrl(asset: InvestmentAsset): number {
-    const quote = quoteMap.get(asset.name.toUpperCase().trim());
-    const amount =
-      quote != null && asset.quantity != null
-        ? asset.quantity * quote.regularMarketPrice
-        : asset.amount;
-    if (asset.currency === "USD" && usdRate) return amount * usdRate;
-    return amount;
-  }
-
-  const assetsByCategory = CATEGORIES.map((cat) => {
+  const assetsByCategory = ASSET_CATEGORIES.map((cat) => {
     const catAssets = assets.filter((a) => a.category === cat.key);
     const usdAssets = catAssets.filter((a) => a.currency === "USD");
     const usdTotal =
       usdAssets.length > 0
-        ? usdAssets.reduce((s, a) => {
-            const q = quoteMap.get(a.name.toUpperCase().trim());
-            return (
-              s +
-              (q != null && a.quantity != null
-                ? a.quantity * q.regularMarketPrice
-                : a.amount)
-            );
-          }, 0)
+        ? usdAssets.reduce((s, a) => s + assetNativeAmount(a, priceMap), 0)
         : null;
     return {
       ...cat,
-      assets: catAssets.slice().sort((a, b) => toBrl(b) - toBrl(a)),
-      total: catAssets.reduce((s, a) => s + toBrl(a), 0),
+      assets: catAssets
+        .slice()
+        .sort((a, b) => (toBrl(b) ?? 0) - (toBrl(a) ?? 0)),
+      total: byCategory[cat.key],
+      // true when a USD asset in this category could not be converted, so the
+      // BRL total above leaves it out.
+      incomplete: catAssets.some((a) => toBrl(a) == null),
       usdTotal,
     };
   });
@@ -216,6 +167,11 @@ export function AssetList({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
+                    {cat.incomplete && (
+                      <span className="text-[11px] text-yellow-600 dark:text-yellow-400">
+                        {PARTIAL_WARNING}
+                      </span>
+                    )}
                     {cat.usdTotal != null &&
                       (refreshing ? (
                         <div className="h-3.5 w-14 animate-pulse rounded bg-muted" />
@@ -247,36 +203,25 @@ export function AssetList({
                       {cat.assets.map((asset) => {
                         const isUsd = asset.currency === "USD";
                         const quote = BRAPI_CATEGORIES.includes(asset.category)
-                          ? quoteMap.get(asset.name.toUpperCase().trim())
+                          ? quoteMap.get(assetKey(asset))
                           : undefined;
-                        const liveAmount =
-                          quote && asset.quantity != null
-                            ? asset.quantity * quote.regularMarketPrice
-                            : null;
-                        const displayAmount = liveAmount ?? asset.amount;
-                        const brlValue =
-                          isUsd && usdRate
-                            ? displayAmount * usdRate
-                            : displayAmount;
+                        const displayAmount = assetNativeAmount(
+                          asset,
+                          priceMap,
+                        );
+                        const brlValue = toBrl(asset);
                         const gainPct =
                           asset.quantity != null && asset.avg_price != null
                             ? (() => {
                                 const cost = asset.quantity * asset.avg_price;
-                                const livePrice = quote?.regularMarketPrice;
-                                const current =
-                                  livePrice != null
-                                    ? asset.quantity * livePrice
-                                    : isUsd
-                                      ? asset.amount
-                                      : brlValue;
                                 return cost > 0
-                                  ? ((current - cost) / cost) * 100
+                                  ? ((displayAmount - cost) / cost) * 100
                                   : null;
                               })()
                             : null;
 
                         const fundamentals = fundamentalsMap?.get(
-                          asset.name.toUpperCase().trim(),
+                          assetKey(asset),
                         );
                         const precoAtual = quote?.regularMarketPrice ?? null;
                         const dividendoDyManual =
@@ -536,13 +481,13 @@ export function AssetList({
                                   <p className="text-sm font-semibold tabular-nums text-foreground">
                                     {formatUsd(displayAmount)}
                                   </p>
-                                  {usdRate ? (
+                                  {brlValue != null ? (
                                     <p className="text-xs tabular-nums text-muted-foreground">
                                       ≈ {formatCurrency(brlValue)}
                                     </p>
                                   ) : (
-                                    <p className="text-xs text-muted-foreground/60">
-                                      carregando...
+                                    <p className="text-xs text-yellow-600 dark:text-yellow-400">
+                                      sem conversão USD
                                     </p>
                                   )}
                                 </>

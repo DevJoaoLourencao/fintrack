@@ -12,7 +12,7 @@ import { useAddTransaction } from '@/hooks/useTransactions'
 import { useFiltersStore } from '@/stores/filtersStore'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
-import { addMonths, formatCurrency, formatMonth, formatMonthLabel, parseMonth } from '@/lib/dateUtils'
+import { addMonths, formatCurrency, formatMonth, formatMonthLabel, parseMonth, todayISO } from '@/lib/dateUtils'
 
 // ── Schema ────────────────────────────────────────────────────────────────────
 
@@ -32,14 +32,14 @@ const schema = z
   .superRefine((data, ctx) => {
     if ((data.type === 'credit_card' || data.type === 'subscription') && !data.card_id) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Selecione um cartão',
         path: ['card_id'],
       })
     }
     if (data.current_installment > data.total_installments) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Parcela atual não pode exceder o total',
         path: ['current_installment'],
       })
@@ -120,7 +120,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
       card_id: null,
       total_installments: 1,
       current_installment: 1,
-      purchase_date: new Date().toISOString().slice(0, 10),
+      purchase_date: todayISO(),
     },
   })
 
@@ -134,7 +134,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
         card_id: null,
         total_installments: 1,
         current_installment: 1,
-        purchase_date: new Date().toISOString().slice(0, 10),
+        purchase_date: todayISO(),
       })
     }
   }, [open, reset])

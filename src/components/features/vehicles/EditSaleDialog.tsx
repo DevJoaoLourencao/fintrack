@@ -9,17 +9,28 @@ import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useUpdateVehicleSale } from '@/hooks/useVehicles'
 import { formatCurrency } from '@/lib/dateUtils'
+import { isSaleSettled } from '@/lib/vehicleUtils'
 
-const schema = z.object({
-  sale_date: z.string().optional(),
-  cash_amount: z.number().min(0),
-  installments_count: z.number().int().min(0).max(60),
-  installments_amount: z.number().min(0),
-  installments_paid: z.number().int().min(0),
-  trade_description: z.string().optional(),
-  trade_value: z.number().min(0),
-  notes: z.string().optional(),
-})
+const schema = z
+  .object({
+    sale_date: z.string().optional(),
+    cash_amount: z.number().min(0),
+    installments_count: z.number().int().min(0).max(60),
+    installments_amount: z.number().min(0),
+    installments_paid: z.number().int().min(0),
+    trade_description: z.string().optional(),
+    trade_value: z.number().min(0),
+    notes: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.installments_paid > data.installments_count) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Parcelas recebidas não podem exceder o total',
+        path: ['installments_paid'],
+      })
+    }
+  })
 
 type FormValues = z.infer<typeof schema>
 
@@ -40,7 +51,7 @@ interface Props {
 export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
   const update = useUpdateVehicleSale()
 
-  const { register, control, handleSubmit, reset } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       sale_date: sale.sale_date ?? '',
@@ -80,10 +91,16 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
     (tradeValue ?? 0)
 
   function onSubmit(data: FormValues) {
-    const nowCompleted = data.installments_count === 0 || data.installments_paid >= data.installments_count
+    // `extra_paid` is not editable here but still counts towards settlement.
+    const nowCompleted = isSaleSettled({
+      installments_count: data.installments_count,
+      installments_paid: data.installments_paid,
+      installments_amount: data.installments_amount,
+      extra_paid: sale.extra_paid,
+    })
     update.mutate(
       {
-        id: sale.id,
+        sale,
         data: {
           sale_date: data.sale_date || null,
           total_sale_price: totalSalePrice,
@@ -166,7 +183,7 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
                       <label className="text-sm text-muted-foreground">Pagas</label>
                       <input
                         type="number" min={0}
-                        className={inputClass()}
+                        className={inputClass(!!errors.installments_paid)}
                         value={field.value}
                         onChange={(e) => field.onChange(Number(e.target.value))}
                       />
@@ -174,6 +191,9 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
                   )}
                 />
               </div>
+              {errors.installments_paid && (
+                <p className="text-xs text-red-500">{errors.installments_paid.message}</p>
+              )}
             </div>
 
             {/* Troca */}

@@ -5,8 +5,8 @@ import { InvestmentDialog } from "@/components/features/investments/InvestmentDi
 import { PortfolioEvolutionChart } from "@/components/features/investments/PortfolioEvolutionChart";
 import { PortfolioNotes } from "@/components/features/investments/PortfolioNotes";
 import { SnapshotList } from "@/components/features/investments/SnapshotList";
-import type { AssetCategory, InvestmentAsset } from "@/domain";
-import { useBrapiCryptoQuotes, useBrapiQuotes } from "@/hooks/useBrapiQuotes";
+import type { AssetCategory } from "@/domain";
+import { useAssetValuation } from "@/hooks/useAssetValuation";
 import { useBrapiFundamentals } from "@/hooks/useBrapiFundamentals";
 import type { BrapiFundamentals } from "@/services/brapi";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
@@ -14,6 +14,7 @@ import {
   useInvestmentAssetsQuery,
   useInvestmentSnapshotsQuery,
 } from "@/hooks/useInvestments";
+import { ASSET_CATEGORIES } from "@/lib/assetUtils";
 import { formatCurrency } from "@/lib/dateUtils";
 import { useHideValuesStore } from "@/stores/hideValuesStore";
 import { PlusIcon, UpdateIcon } from "@radix-ui/react-icons";
@@ -21,41 +22,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
-const CATEGORIES: { key: AssetCategory; label: string; color: string }[] = [
-  { key: "acoes", label: "Ações", color: "#6366f1" },
-  { key: "fiis", label: "FIIs", color: "#f59e0b" },
-  { key: "cripto", label: "Cripto", color: "#f97316" },
-  { key: "internacional", label: "Internacional", color: "#8b5cf6" },
-  { key: "renda_fixa", label: "Renda Fixa", color: "#10b981" },
-  {
-    key: "reserva_oportunidade",
-    label: "Reserva de Oportunidade",
-    color: "#06b6d4",
-  },
-];
-
-const BRAPI_CATEGORIES: AssetCategory[] = [
-  "acoes",
-  "fiis",
-  "internacional",
-  "cripto",
-];
-
-function toBrl(
-  asset: InvestmentAsset,
-  usdRate?: number,
-  quoteMap?: Map<string, number>,
-): number {
-  const livePrice = quoteMap?.get(asset.name.toUpperCase().trim());
-  const amount =
-    livePrice != null && asset.quantity != null
-      ? asset.quantity * livePrice
-      : asset.amount;
-  if (asset.currency === "USD" && usdRate) return amount * usdRate;
-  return amount;
-}
-
 const HIDDEN_VALUE = "••••••";
+
+const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
 
 function SummaryCard({
   label,
@@ -63,12 +32,14 @@ function SummaryCard({
   color,
   isLoading,
   hideValues,
+  warning,
 }: {
   label: string;
   value: number;
   color?: string;
   isLoading: boolean;
   hideValues: boolean;
+  warning?: boolean;
 }) {
   return (
     <div className="rounded-xl border border-border bg-card px-4 py-3">
@@ -84,9 +55,16 @@ function SummaryCard({
       {isLoading ? (
         <div className="mt-1 h-6 w-24 animate-pulse rounded bg-muted" />
       ) : (
-        <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
-          {hideValues ? HIDDEN_VALUE : formatCurrency(value)}
-        </p>
+        <>
+          <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
+            {hideValues ? HIDDEN_VALUE : formatCurrency(value)}
+          </p>
+          {warning && (
+            <p className="mt-0.5 text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
+              {PARTIAL_WARNING}
+            </p>
+          )}
+        </>
       )}
     </div>
   );
@@ -102,28 +80,32 @@ export function InvestmentsPage() {
   const { data: assets = [], isLoading: assetsLoading } =
     useInvestmentAssetsQuery();
   const {
-    data: usdRate,
-    isLoading: rateLoading,
     isFetching: rateFetching,
-    isError: rateError,
     refetch: refetchRate,
   } = useExchangeRate();
-  const stockTickers = assets
-    .filter((a) =>
-      (["acoes", "fiis", "internacional"] as AssetCategory[]).includes(
-        a.category,
-      ),
-    )
-    .map((a) => a.name.toUpperCase().trim());
-  const cryptoTickers = assets
-    .filter((a) => a.category === "cripto")
-    .map((a) => a.name.toUpperCase().trim());
+  const {
+    total,
+    byCategory,
+    incomplete,
+    usdRate,
+    rateLoading,
+    rateError,
+    toBrl,
+  } = useAssetValuation(assets);
+
+  // Categories holding at least one asset that could not be converted to BRL.
+  const incompleteByCategory = useMemo(() => {
+    const set = new Set<AssetCategory>();
+    for (const asset of assets) {
+      if (toBrl(asset) == null) set.add(asset.category);
+    }
+    return set;
+  }, [assets, toBrl]);
+
   const fundamentalsTickers = assets
     .filter((a) => (["acoes", "fiis"] as AssetCategory[]).includes(a.category))
     .map((a) => a.name.toUpperCase().trim());
 
-  const { data: quotes = [] } = useBrapiQuotes(stockTickers);
-  const { data: cryptoQuotes = [] } = useBrapiCryptoQuotes(cryptoTickers);
   const { data: fundamentalsData = [] } = useBrapiFundamentals(fundamentalsTickers);
 
   const fundamentalsMap = useMemo(
@@ -131,19 +113,6 @@ export function InvestmentsPage() {
       fundamentalsData.map((f) => [f.symbol.toUpperCase(), f])
     ),
     [fundamentalsData],
-  );
-
-  const quoteMap = useMemo(
-    () =>
-      new Map<string, number>([
-        ...quotes.map(
-          (q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const,
-        ),
-        ...cryptoQuotes.map(
-          (q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const,
-        ),
-      ]),
-    [quotes, cryptoQuotes],
   );
 
   async function handleRefreshAll() {
@@ -159,23 +128,6 @@ export function InvestmentsPage() {
   const isLoading =
     snapshotsLoading || assetsLoading || rateLoading || refreshing;
 
-  const categoryTotals = useMemo(() => {
-    const totals: Record<AssetCategory, number> = {
-      acoes: 0,
-      fiis: 0,
-      cripto: 0,
-      internacional: 0,
-      renda_fixa: 0,
-      reserva_oportunidade: 0,
-    };
-    for (const asset of assets) {
-      totals[asset.category] += toBrl(asset, usdRate, quoteMap);
-    }
-    return totals;
-  }, [assets, usdRate, quoteMap]);
-
-  const total = Object.values(categoryTotals).reduce((s, v) => s + v, 0);
-
   const assetSnapshot = useMemo(
     () => ({
       id: "current",
@@ -183,14 +135,14 @@ export function InvestmentsPage() {
       date: "",
       notes: null,
       created_at: "",
-      acoes: categoryTotals.acoes,
-      fiis: categoryTotals.fiis,
-      cripto: categoryTotals.cripto,
-      internacional: categoryTotals.internacional,
-      renda_fixa: categoryTotals.renda_fixa,
-      reserva_oportunidade: categoryTotals.reserva_oportunidade,
+      acoes: byCategory.acoes,
+      fiis: byCategory.fiis,
+      cripto: byCategory.cripto,
+      internacional: byCategory.internacional,
+      renda_fixa: byCategory.renda_fixa,
+      reserva_oportunidade: byCategory.reserva_oportunidade,
     }),
-    [categoryTotals],
+    [byCategory],
   );
 
   return (
@@ -230,15 +182,17 @@ export function InvestmentsPage() {
           value={total}
           isLoading={isLoading}
           hideValues={hideValues}
+          warning={incomplete}
         />
-        {CATEGORIES.map((c) => (
+        {ASSET_CATEGORIES.map((c) => (
           <SummaryCard
             key={c.key}
             label={c.label}
-            value={categoryTotals[c.key]}
+            value={byCategory[c.key]}
             color={c.color}
             isLoading={isLoading}
             hideValues={hideValues}
+            warning={incompleteByCategory.has(c.key)}
           />
         ))}
       </div>
@@ -257,7 +211,6 @@ export function InvestmentsPage() {
       <AssetList
         assets={assets}
         isLoading={assetsLoading}
-        usdRate={usdRate}
         hideValues={hideValues}
         refreshing={refreshing}
         fundamentalsMap={fundamentalsMap}

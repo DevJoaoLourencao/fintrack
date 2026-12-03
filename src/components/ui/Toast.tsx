@@ -1,41 +1,10 @@
 import * as RadixToast from '@radix-ui/react-toast'
 import { clsx } from 'clsx'
-import { create } from 'zustand'
-
-type ToastVariant = 'default' | 'destructive'
-
-interface ToastItem {
-  id: string
-  title: string
-  description?: string
-  variant?: ToastVariant
-}
-
-interface ToastStore {
-  toasts: ToastItem[]
-  add: (toast: Omit<ToastItem, 'id'>) => void
-  remove: (id: string) => void
-}
-
-const useToastStore = create<ToastStore>((set) => ({
-  toasts: [],
-  add: (t) =>
-    set((s) => ({
-      toasts: [...s.toasts, { ...t, id: crypto.randomUUID() }],
-    })),
-  remove: (id) =>
-    set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
-}))
-
-export function useToast() {
-  const add = useToastStore((s) => s.add)
-  return {
-    toast: (t: Omit<ToastItem, 'id'>) => add(t),
-  }
-}
+import { useToastStore } from '@/stores/toastStore'
 
 export function ToastProvider() {
-  const { toasts, remove } = useToastStore()
+  const toasts = useToastStore((s) => s.toasts)
+  const remove = useToastStore((s) => s.remove)
 
   return (
     <RadixToast.Provider swipeDirection="right">

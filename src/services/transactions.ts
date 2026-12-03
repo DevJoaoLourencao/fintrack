@@ -1,5 +1,6 @@
 import type { ActiveSubscription, Transaction, TransactionCreate } from '@/domain'
 import { supabase } from '@/lib/supabase'
+import { todayISO } from '@/lib/dateUtils'
 
 export const transactionService = {
   async list(userId: string): Promise<Transaction[]> {
@@ -54,6 +55,9 @@ export const transactionService = {
       .select('id, description, total_amount')
       .eq('user_id', userId)
       .eq('type', 'subscription')
+      // An assinatura cut with "este e próximos" is no longer active, even
+      // though its past months keep the transaction row alive.
+      .or(`recurrence_ends_at.is.null,recurrence_ends_at.gt.${todayISO()}`)
       .order('description')
     if (error) throw error
     return (data as { id: string; description: string; total_amount: number }[]).map((t) => ({

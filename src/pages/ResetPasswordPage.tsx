@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { useAuth } from '@/hooks/useAuth'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
@@ -10,22 +10,22 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
   const [ready, setReady] = useState(false)
-  const [linkError, setLinkError] = useState<string | null>(null)
+  // Read once at mount from the URL hash — this is render-time derivable data,
+  // not something to resync in an effect.
+  const [linkError] = useState<string | null>(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    if (!hash.get('error')) return null
+    return (
+      hash.get('error_description')?.replace(/\+/g, ' ') ?? 'Link inválido ou expirado.'
+    )
+  })
   const navigate = useNavigate()
   const { toast } = useToast()
   const { updatePassword, signOut } = useAuth()
 
   useEffect(() => {
     // Supabase processes the recovery token from the URL hash automatically
-    // (detectSessionInUrl). Capture any error returned in the hash.
-    const hash = new URLSearchParams(window.location.hash.slice(1))
-    if (hash.get('error')) {
-      setLinkError(
-        hash.get('error_description')?.replace(/\+/g, ' ') ??
-          'Link inválido ou expirado.'
-      )
-    }
-
+    // (detectSessionInUrl); this only subscribes to the outcome.
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) setReady(true)
     })

@@ -281,7 +281,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
         open={!!confirmRemoveId}
         onOpenChange={(o) => { if (!o) setConfirmRemoveId(null) }}
         title="Excluir veículo"
-        description="O veículo será removido do estoque permanentemente."
+        description="O veículo será removido do estoque permanentemente. Qualquer venda registrada para ele — incluindo parcelas recebidas e pagamentos avulsos — também será excluída e não aparecerá mais no histórico."
         confirmLabel="Excluir"
         onConfirm={() => {
           if (confirmRemoveId) removeVehicle.mutate(confirmRemoveId, { onSuccess: () => setConfirmRemoveId(null) })

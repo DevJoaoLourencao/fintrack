@@ -1,24 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { clsx } from 'clsx'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Select from '@radix-ui/react-select'
 import { CheckIcon, ChevronDownIcon, DotsHorizontalIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons'
-import { useQueryClient } from '@tanstack/react-query'
 import type { RichInstallment } from '@/domain'
-import { useTogglePaid, useDeleteInstallment, useDeleteFromDateOnward } from '@/hooks/useInstallments'
+import {
+  useTogglePaid,
+  useDeleteInstallment,
+  useDeleteFromDateOnward,
+  useUpdateInstallment,
+  type AmountScope,
+} from '@/hooks/useInstallments'
 import { useDeleteTransaction } from '@/hooks/useTransactions'
 import { useCategoriesQuery } from '@/hooks/useCategories'
-import { useAuthStore } from '@/stores/authStore'
-import { useFiltersStore } from '@/stores/filtersStore'
-import { useToast } from '@/components/ui/Toast'
-import { transactionService } from '@/services/transactions'
-import { installmentService } from '@/services/installments'
-import { queryKeys } from '@/hooks/queryKeys'
 import { DeleteInstallmentDialog } from './DeleteInstallmentDialog'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
-import { formatCurrency } from '@/lib/dateUtils'
+import { formatCurrency, formatMonthLabel, monthOf } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 
 const HIDDEN_VALUE = '••••••'
@@ -42,44 +41,29 @@ interface EditDialogProps {
 
 function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
   const { data: categories = [] } = useCategoriesQuery()
-  const queryClient = useQueryClient()
-  const userId = useAuthStore((s) => s.user!.id)
-  const { selectedMonth } = useFiltersStore()
-  const { toast } = useToast()
+  const update = useUpdateInstallment()
 
+  // Mounted only while open (see the call site), so these initialisers seed
+  // from `item` on every open — no resync effect, no stale values.
   const [description, setDescription] = useState(item.transaction.description)
   const [categoryId, setCategoryId] = useState(item.transaction.category_id)
   const [amount, setAmount] = useState(item.amount)
-  const [saving, setSaving] = useState(false)
+  const [scope, setScope] = useState<AmountScope>('one')
 
-  useEffect(() => {
-    if (open) {
-      setDescription(item.transaction.description)
-      setCategoryId(item.transaction.category_id)
-      setAmount(item.amount)
-    }
-  }, [open, item])
-
+  const isRecurring = item.transaction.is_recurring
+  // Anything that exists in more than one month needs the value change scoped,
+  // otherwise it is ambiguous whether the user meant this month or from here on.
+  const spansMonths = isRecurring || item.transaction.total_installments > 1
+  const amountChanged = amount !== item.amount
   const amountValid = amount > 0
+  const monthLabel = formatMonthLabel(monthOf(item.due_date))
 
-  async function handleSave() {
+  function handleSave() {
     if (!description.trim() || !amountValid) return
-    setSaving(true)
-    try {
-      await Promise.all([
-        transactionService.update(item.transaction_id, { description, category_id: categoryId }),
-        amount !== item.amount ? installmentService.updateAmount(item.id, amount) : Promise.resolve(),
-      ])
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsByMonth(userId, selectedMonth) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsUpcoming(userId) })
-      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsTrend(userId) })
-      toast({ title: 'Lançamento atualizado.' })
-      onOpenChange(false)
-    } catch (err) {
-      toast({ title: 'Erro ao atualizar', description: (err as Error).message, variant: 'destructive' })
-    } finally {
-      setSaving(false)
-    }
+    update.mutate(
+      { item, description: description.trim(), categoryId, amount, scope },
+      { onSuccess: () => onOpenChange(false) }
+    )
   }
 
   return (
@@ -100,20 +84,9 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
-            </div>
-
-            <div>
-              <label htmlFor="edit-amount" className="text-sm text-muted-foreground">
-                Valor{item.transaction.total_installments > 1 && (
-                  <span className="ml-1 text-xs text-muted-foreground">— parcela {item.number}/{item.transaction.total_installments}</span>
-                )}
-              </label>
-              <CurrencyInput
-                id="edit-amount"
-                value={amount}
-                onChange={setAmount}
-                className="mt-1"
-              />
+              {!description.trim() && (
+                <p className="mt-1 text-xs text-red-500">Descrição obrigatória</p>
+              )}
             </div>
 
             <div>
@@ -138,15 +111,73 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
                 </Select.Portal>
               </Select.Root>
             </div>
+
+            {spansMonths && (
+              <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                Descrição e categoria valem para <strong className="text-foreground">todos os meses</strong> deste lançamento.
+              </p>
+            )}
+
+            <div>
+              <label htmlFor="edit-amount" className="text-sm text-muted-foreground">
+                Valor{item.transaction.total_installments > 1 && (
+                  <span className="ml-1 text-xs text-muted-foreground">— parcela {item.number}/{item.transaction.total_installments}</span>
+                )}
+              </label>
+              <CurrencyInput
+                id="edit-amount"
+                value={amount}
+                onChange={setAmount}
+                hasError={!amountValid}
+                className="mt-1"
+              />
+              {!amountValid && (
+                <p className="mt-1 text-xs text-red-500">Valor deve ser maior que zero</p>
+              )}
+            </div>
+
+            {/* Scope of the value change — only meaningful once it actually changed */}
+            {spansMonths && amountChanged && amountValid && (
+              <div>
+                <span className="text-sm text-muted-foreground">Aplicar o novo valor em</span>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  {([
+                    { key: 'one' as const, label: `Só ${monthLabel}` },
+                    { key: 'forward' as const, label: 'Deste mês em diante' },
+                  ]).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setScope(opt.key)}
+                      className={clsx(
+                        'rounded-md border px-3 py-2 text-xs font-medium transition-colors',
+                        scope === opt.key
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  {scope === 'forward'
+                    ? isRecurring
+                      ? 'Altera as parcelas em aberto daqui pra frente e passa a ser o novo valor mensal.'
+                      : 'Altera as parcelas em aberto daqui pra frente. Parcelas pagas não mudam.'
+                    : 'Altera apenas esta parcela.'}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="mt-5 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
+            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={update.isPending}>
               Cancelar
             </Button>
             <Button
               onClick={handleSave}
-              loading={saving}
+              loading={update.isPending}
               disabled={!description.trim() || !amountValid}
             >
               Salvar
@@ -251,16 +282,25 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
               align="end"
               sideOffset={4}
             >
+              {/* onSelect + preventDefault: letting the menu close itself while a
+                  dialog opens makes Radix fight over focus and can leave the page
+                  with pointer-events disabled. */}
               <DropdownMenu.Item
                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
-                onClick={() => setEditOpen(true)}
+                onSelect={(e) => {
+                  e.preventDefault()
+                  setEditOpen(true)
+                }}
               >
                 <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
                 Editar
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/30 dark:focus:bg-red-950/30"
-                onClick={() => setDeleteOpen(true)}
+                onSelect={(e) => {
+                  e.preventDefault()
+                  setDeleteOpen(true)
+                }}
               >
                 <TrashIcon className="h-3.5 w-3.5" />
                 Excluir
@@ -286,7 +326,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
         )}
       </div>
 
-      <EditDialog open={editOpen} onOpenChange={setEditOpen} item={item} />
+      {editOpen && <EditDialog open onOpenChange={setEditOpen} item={item} />}
 
       <DeleteInstallmentDialog
         open={deleteOpen}

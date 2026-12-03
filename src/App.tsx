@@ -10,7 +10,8 @@ import { ConfigurationsPage } from '@/pages/ConfigurationsPage'
 import { VehiclesPage } from '@/pages/VehiclesPage'
 import { InvestmentsPage } from '@/pages/InvestmentsPage'
 import { AssetsPage } from '@/pages/AssetsPage'
-import { useAuth } from '@/hooks/useAuth'
+import { FinancingsPage } from '@/pages/FinancingsPage'
+import { useAuthListener } from '@/hooks/useAuth'
 
 function Spinner() {
   return (
@@ -21,21 +22,24 @@ function Spinner() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuthStore()
+  const user = useAuthStore((s) => s.user)
+  const loading = useAuthStore((s) => s.loading)
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuthStore()
+  const user = useAuthStore((s) => s.user)
+  const loading = useAuthStore((s) => s.loading)
   if (loading) return <Spinner />
   if (user) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
+// The single auth subscription for the whole app.
 function AuthInitializer() {
-  useAuth()
+  useAuthListener()
   return null
 }
 
@@ -61,6 +65,7 @@ export default function App() {
           <Route path="/motos" element={<VehiclesPage />} />
           <Route path="/investimentos" element={<InvestmentsPage />} />
           <Route path="/bens" element={<AssetsPage />} />
+          <Route path="/financiamentos" element={<FinancingsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

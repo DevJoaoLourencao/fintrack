@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { useAuthStore } from './authStore'
 
-export const CONFIGURABLE_NAV_KEYS = ['lancamentos', 'motos', 'investimentos', 'bens'] as const
+export const CONFIGURABLE_NAV_KEYS = ['lancamentos', 'motos', 'investimentos', 'bens', 'financiamentos'] as const
 export type NavKey = typeof CONFIGURABLE_NAV_KEYS[number]
 
 interface NavState {

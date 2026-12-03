@@ -4,32 +4,33 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import * as Dialog from '@radix-ui/react-dialog'
 import { clsx } from 'clsx'
-import type { PersonalAsset, PersonalAssetCategory } from '@/domain'
+import type { PersonalAsset } from '@/domain'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useAddPersonalAsset, useUpdatePersonalAsset } from '@/hooks/usePersonalAssets'
-
-export const PERSONAL_ASSET_CATEGORIES: { key: PersonalAssetCategory; label: string; color: string }[] = [
-  { key: 'imovel',  label: 'Imóvel',   color: '#6366f1' },
-  { key: 'veiculo', label: 'Veículo',  color: '#f59e0b' },
-  { key: 'outros',  label: 'Outros',   color: '#94a3b8' },
-]
+import { PERSONAL_ASSET_CATEGORIES } from './personalAssetCategories'
 
 const schema = z.object({
   name: z.string().min(1, 'Nome obrigatório'),
   category: z.enum(['imovel', 'veiculo', 'outros']),
-  purchase_value: z.number().min(0),
-  current_value: z.number().min(0).nullable(),
+  purchase_value: z.number().min(0, 'Valor inválido'),
+  current_value: z.number().min(0, 'Valor inválido').nullable(),
   notes: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
 
-function inputClass() {
+function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-colors'
+    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
+    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
   )
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return <p className="mt-1 text-xs text-red-500">{message}</p>
 }
 
 interface Props {
@@ -44,7 +45,7 @@ export function PersonalAssetDialog({ open, onOpenChange, asset }: Props) {
   const update = useUpdatePersonalAsset()
   const isPending = add.isPending || update.isPending
 
-  const { register, control, handleSubmit, reset, watch } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: '',
@@ -66,8 +67,6 @@ export function PersonalAssetDialog({ open, onOpenChange, asset }: Props) {
       })
     }
   }, [open, reset, asset])
-
-  const hasCurrentValue = watch('current_value') != null && watch('current_value')! > 0
 
   function onSubmit(data: FormValues) {
     const payload = {
@@ -97,10 +96,11 @@ export function PersonalAssetDialog({ open, onOpenChange, asset }: Props) {
             <div>
               <label className="text-sm text-muted-foreground">Nome</label>
               <input
-                className={inputClass()}
+                className={inputClass(!!errors.name)}
                 placeholder="Ex: iPhone 15 Pro, Sofá 3 lugares..."
                 {...register('name')}
               />
+              <FieldError message={errors.name?.message} />
             </div>
 
             <div>
@@ -109,13 +109,14 @@ export function PersonalAssetDialog({ open, onOpenChange, asset }: Props) {
                 name="category"
                 control={control}
                 render={({ field }) => (
-                  <select className={inputClass()} value={field.value} onChange={field.onChange}>
+                  <select className={inputClass(!!errors.category)} value={field.value} onChange={field.onChange}>
                     {PERSONAL_ASSET_CATEGORIES.map((c) => (
                       <option key={c.key} value={c.key}>{c.label}</option>
                     ))}
                   </select>
                 )}
               />
+              <FieldError message={errors.category?.message} />
             </div>
 
             <div>
@@ -124,9 +125,15 @@ export function PersonalAssetDialog({ open, onOpenChange, asset }: Props) {
                 name="purchase_value"
                 control={control}
                 render={({ field }) => (
-                  <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
+                  <CurrencyInput
+                    value={field.value}
+                    onChange={field.onChange}
+                    hasError={!!errors.purchase_value}
+                    className="mt-1"
+                  />
                 )}
               />
+              <FieldError message={errors.purchase_value?.message} />
             </div>
 
             <div>
@@ -141,15 +148,18 @@ export function PersonalAssetDialog({ open, onOpenChange, asset }: Props) {
                   <CurrencyInput
                     value={field.value ?? 0}
                     onChange={(v) => field.onChange(v > 0 ? v : null)}
+                    hasError={!!errors.current_value}
                     className="mt-1"
                   />
                 )}
               />
+              <FieldError message={errors.current_value?.message} />
             </div>
 
             <div>
               <label className="text-sm text-muted-foreground">Observações (opcional)</label>
-              <input className={inputClass()} placeholder="Notas..." {...register('notes')} />
+              <input className={inputClass(!!errors.notes)} placeholder="Notas..." {...register('notes')} />
+              <FieldError message={errors.notes?.message} />
             </div>
 
             <div className="flex justify-end gap-3 pt-2">

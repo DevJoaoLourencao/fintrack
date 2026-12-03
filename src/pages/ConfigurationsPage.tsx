@@ -10,10 +10,11 @@ import { CategoryDialog } from '@/components/features/categories/CategoryDialog'
 import { useNavStore, CONFIGURABLE_NAV_KEYS, type NavKey } from '@/stores/navStore'
 
 const NAV_LABELS: Record<NavKey, string> = {
-  lancamentos:   'Lançamentos',
-  motos:         'Loja de Veículos',
-  investimentos: 'Investimentos',
-  bens:          'Meus Bens',
+  lancamentos:    'Lançamentos',
+  motos:          'Loja de Veículos',
+  investimentos:  'Investimentos',
+  bens:           'Meus Bens',
+  financiamentos: 'Financiamentos',
 }
 
 const triggerClass = 'px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground data-[state=active]:border-b-2 data-[state=active]:border-primary transition-colors'

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CategoryCreate } from '@/domain'
 import { categoryService } from '@/services/categories'
 import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
 import { queryKeys } from './queryKeys'
 
 export function useCategoriesQuery() {
@@ -39,6 +39,9 @@ export function useUpdateCategory() {
       categoryService.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.categories(userId) })
+      // installments embed the category through the join, so renaming or
+      // recolouring one must refresh them too
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       toast({ title: 'Categoria atualizada com sucesso.' })
     },
     onError: (err: Error) => {
@@ -55,6 +58,7 @@ export function useDeleteCategory() {
     mutationFn: (id: string) => categoryService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.categories(userId) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.installmentsAll() })
       toast({ title: 'Categoria removida.' })
     },
     onError: (err: Error) => {

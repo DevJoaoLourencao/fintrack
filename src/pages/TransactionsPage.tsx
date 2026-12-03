@@ -123,12 +123,16 @@ export function TransactionsPage() {
     [installments],
   );
 
-  // Recorrentes/Débitos: recurring sem cartão (boleto, débito, PIX)
+  // Recorrentes/Débitos: cobrança mensal fora do cartão (boleto, débito, PIX).
+  // Inclui assinaturas sem cartão, que antes não entravam em nenhuma seção.
   const recurrentesItems = useMemo(
     () =>
       installments
         .filter(
-          (i) => i.transaction.type === "recurring" && !i.transaction.card_id,
+          (i) =>
+            (i.transaction.type === "recurring" ||
+              i.transaction.type === "subscription") &&
+            !i.transaction.card_id,
         )
         .sort((a, b) => b.amount - a.amount),
     [installments],
@@ -228,12 +232,16 @@ export function TransactionsPage() {
       const isPaid = invoice
         ? invoice.paid
         : items.length > 0 && items.every((i) => i.paid);
-      isPaid ? paid++ : pending++;
+      if (isPaid) paid++;
+      else pending++;
     }
     return { paid, pending, total: paid + pending };
   }, [cardItems, monthInvoices]);
 
-  const hasItems = installments.length > 0;
+  // A month can legitimately hold nothing but a manually registered invoice;
+  // counting only installments made the page claim it was empty while the
+  // Cartões section rendered that very invoice right below the message.
+  const hasItems = installments.length > 0 || monthInvoices.length > 0;
 
   return (
     <div className="flex flex-col gap-6">

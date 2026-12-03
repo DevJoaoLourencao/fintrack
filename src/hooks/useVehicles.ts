@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { RichVehicleSale, VehicleCreate, VehicleSaleCreate } from '@/domain'
+import type { VehicleSaleUpdate } from '@/services/vehicles'
 import { vehicleService, vehicleSaleService } from '@/services/vehicles'
 import { useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@/stores/toastStore'
+import { formatCurrency } from '@/lib/dateUtils'
 import { queryKeys } from './queryKeys'
 
 export function useVehiclesQuery() {
@@ -84,8 +86,8 @@ export function useUpdateVehicleSale() {
   const invalidate = useInvalidateAll()
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Parameters<typeof vehicleSaleService.update>[1] }) =>
-      vehicleSaleService.update(id, data),
+    mutationFn: ({ sale, data }: { sale: RichVehicleSale; data: VehicleSaleUpdate }) =>
+      vehicleSaleService.updateSaleAndSyncVehicle(sale, data),
     onSuccess: () => { invalidate(); toast({ title: 'Venda atualizada.' }) },
     onError: (err: Error) => toast({ title: 'Erro ao atualizar venda', description: err.message, variant: 'destructive' }),
   })
@@ -97,11 +99,13 @@ export function useMarkInstallmentPaid() {
 
   return useMutation({
     mutationFn: (sale: RichVehicleSale) => vehicleSaleService.markInstallmentPaid(sale),
-    onSuccess: (_, sale) => {
+    onSuccess: ({ installmentsPaid, settled }, sale) => {
       invalidate()
-      const newPaid = sale.installments_paid + 1
-      const done = newPaid >= sale.installments_count
-      toast({ title: done ? 'Último pagamento recebido! Venda concluída.' : `Parcela ${newPaid}/${sale.installments_count} registrada.` })
+      toast({
+        title: settled
+          ? 'Venda quitada! Movida para o histórico.'
+          : `Parcela ${installmentsPaid}/${sale.installments_count} registrada.`,
+      })
     },
     onError: (err: Error) => toast({ title: 'Erro ao registrar parcela', description: err.message, variant: 'destructive' }),
   })
@@ -113,9 +117,8 @@ export function useUnmarkInstallmentPaid() {
 
   return useMutation({
     mutationFn: (sale: RichVehicleSale) =>
-      vehicleSaleService.update(sale.id, {
+      vehicleSaleService.updateSaleAndSyncVehicle(sale, {
         installments_paid: Math.max(0, sale.installments_paid - 1),
-        completed: false,
       }),
     onSuccess: (_, sale) => {
       invalidate()
@@ -131,11 +134,14 @@ export function useAddExtraPayment() {
   const invalidate = useInvalidateAll()
 
   return useMutation({
-    mutationFn: ({ saleId, currentExtraPaid, amount }: { saleId: string; currentExtraPaid: number; amount: number }) =>
-      vehicleSaleService.addExtraPayment(saleId, currentExtraPaid, amount),
-    onSuccess: (_, { amount }) => {
+    mutationFn: ({ sale, amount }: { sale: RichVehicleSale; amount: number }) =>
+      vehicleSaleService.addExtraPayment(sale, amount),
+    onSuccess: ({ settled }, { amount }) => {
       invalidate()
-      toast({ title: `Pagamento avulso de ${amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} registrado.` })
+      toast({
+        title: `Pagamento avulso de ${formatCurrency(amount)} registrado.`,
+        description: settled ? 'Venda quitada! Movida para o histórico.' : undefined,
+      })
     },
     onError: (err: Error) => toast({ title: 'Erro ao registrar pagamento', description: err.message, variant: 'destructive' }),
   })
@@ -146,8 +152,7 @@ export function useRemoveVehicleSale() {
   const invalidate = useInvalidateAll()
 
   return useMutation({
-    mutationFn: ({ saleId, vehicleId }: { saleId: string; vehicleId: string }) =>
-      vehicleSaleService.remove(saleId, vehicleId),
+    mutationFn: (sale: RichVehicleSale) => vehicleSaleService.remove(sale),
     onSuccess: () => { invalidate(); toast({ title: 'Venda cancelada. Veículo voltou ao estoque.' }) },
     onError: (err: Error) => toast({ title: 'Erro ao cancelar venda', description: err.message, variant: 'destructive' }),
   })

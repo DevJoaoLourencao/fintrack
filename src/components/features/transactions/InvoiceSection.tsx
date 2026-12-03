@@ -62,13 +62,9 @@ interface InvoiceDialogProps {
 }
 
 function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDialogProps) {
-  const [amount, setAmount] = useState(0)
+  const [amount, setAmount] = useState(() => existing?.amount ?? 0)
   const upsert = useUpsertInvoice()
   const remove = useDeleteInvoice()
-
-  useEffect(() => {
-    if (open) setAmount(existing ? existing.amount : 0)
-  }, [open, existing])
 
   const isValid = amount > 0
 

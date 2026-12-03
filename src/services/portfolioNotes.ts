@@ -1,11 +1,5 @@
+import type { PortfolioNote } from '@/domain'
 import { supabase } from '@/lib/supabase'
-
-export interface PortfolioNote {
-  id: string
-  user_id: string
-  content: string
-  created_at: string
-}
 
 export const portfolioNotesService = {
   async list(userId: string): Promise<PortfolioNote[]> {

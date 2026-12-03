@@ -11,9 +11,14 @@ export interface Transaction {
   total_installments: number
   purchase_date: string
   is_recurring: boolean
+  // First month NOT covered by the recurrence; null means open-ended. Set when
+  // a recorrente is cut with "este e próximos", so the auto-extension knows the
+  // charge ended instead of refilling the months that were just deleted.
+  recurrence_ends_at: string | null
 }
 
-export type TransactionCreate = Omit<Transaction, 'id' | 'user_id'>
+// A new lançamento is never born already ended.
+export type TransactionCreate = Omit<Transaction, 'id' | 'user_id' | 'recurrence_ends_at'>
 
 export interface ActiveSubscription {
   transactionId: string

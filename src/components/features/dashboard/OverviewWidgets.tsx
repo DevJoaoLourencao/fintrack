@@ -1,10 +1,10 @@
-import { PERSONAL_ASSET_CATEGORIES } from "@/components/features/assets/PersonalAssetDialog";
-import { useExchangeRate } from "@/hooks/useExchangeRate";
+import { PERSONAL_ASSET_CATEGORIES } from "@/components/features/assets/personalAssetCategories";
+import { useAssetValuation } from "@/hooks/useAssetValuation";
 import { useInvestmentAssetsQuery } from "@/hooks/useInvestments";
-import { useBrapiQuotes, useBrapiCryptoQuotes } from "@/hooks/useBrapiQuotes";
 import { usePersonalAssetsQuery } from "@/hooks/usePersonalAssets";
 import { useVehicleSalesQuery, useVehiclesQuery } from "@/hooks/useVehicles";
-import type { InvestmentAsset, AssetCategory } from "@/domain";
+import { ASSET_CATEGORIES } from "@/lib/assetUtils";
+import { sumSalesProfit, sumSalesRemaining } from "@/lib/vehicleUtils";
 import { formatCurrency } from "@/lib/dateUtils";
 import { useNavStore } from "@/stores/navStore";
 import { ArrowRightIcon } from "@radix-ui/react-icons";
@@ -12,46 +12,17 @@ import { clsx } from "clsx";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
-const BRAPI_STOCK_CATEGORIES: AssetCategory[] = ["acoes", "fiis", "internacional"];
-
-function useLiveBrl(assets: InvestmentAsset[], usdRate: number | undefined) {
-  const stockTickers = assets
-    .filter((a) => BRAPI_STOCK_CATEGORIES.includes(a.category))
-    .map((a) => a.name.toUpperCase().trim())
-  const cryptoTickers = assets
-    .filter((a) => a.category === "cripto")
-    .map((a) => a.name.toUpperCase().trim())
-
-  const { data: quotes = [] } = useBrapiQuotes(stockTickers)
-  const { data: cryptoQuotes = [] } = useBrapiCryptoQuotes(cryptoTickers)
-
-  const quoteMap = useMemo(() => new Map([
-    ...quotes.map((q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const),
-    ...cryptoQuotes.map((q) => [q.symbol.toUpperCase(), q.regularMarketPrice] as const),
-  ]), [quotes, cryptoQuotes])
-
-  function toBrl(asset: InvestmentAsset): number {
-    const livePrice = quoteMap.get(asset.name.toUpperCase().trim())
-    const amount = livePrice != null && asset.quantity != null
-      ? asset.quantity * livePrice
-      : asset.amount
-    if (asset.currency === "USD" && usdRate) return amount * usdRate
-    return amount
-  }
-
-  return { toBrl }
-}
-
-const CATEGORIES: { key: string; label: string; color: string }[] = [
-  { key: "acoes",                label: "Ações",                    color: "#6366f1" },
-  { key: "fiis",                 label: "FIIs",                     color: "#f59e0b" },
-  { key: "cripto",               label: "Cripto",                   color: "#f97316" },
-  { key: "internacional",        label: "Internacional",            color: "#8b5cf6" },
-  { key: "renda_fixa",           label: "Renda Fixa",              color: "#10b981" },
-  { key: "reserva_oportunidade", label: "Reserva de Oportunidade", color: "#06b6d4" },
-];
-
 const HIDDEN_VALUE = "••••••";
+
+const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
+
+function PartialWarning() {
+  return (
+    <p className="text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
+      {PARTIAL_WARNING}
+    </p>
+  );
+}
 
 function WidgetCard({
   title,
@@ -100,23 +71,17 @@ function Divider() {
 
 function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
   const { data: assets = [], isLoading } = useInvestmentAssetsQuery();
-  const { data: usdRate } = useExchangeRate();
-  const { toBrl } = useLiveBrl(assets, usdRate);
+  const { total, byCategory: categoryTotals, incomplete } =
+    useAssetValuation(assets);
 
-  const { total, byCategory } = useMemo(() => {
-    const cats: Record<string, number> = {};
-    let sum = 0;
-    for (const a of assets) {
-      const brl = toBrl(a);
-      sum += brl;
-      cats[a.category] = (cats[a.category] ?? 0) + brl;
-    }
-    const sorted = CATEGORIES.map((c) => ({
-      ...c,
-      value: cats[c.key] ?? 0,
-    })).filter((c) => c.value > 0);
-    return { total: sum, byCategory: sorted };
-  }, [assets, usdRate, toBrl]);
+  const byCategory = useMemo(
+    () =>
+      ASSET_CATEGORIES.map((c) => ({
+        ...c,
+        value: categoryTotals[c.key],
+      })).filter((c) => c.value > 0),
+    [categoryTotals],
+  );
 
   return (
     <WidgetCard title="Investimentos" to="/investimentos" isLoading={isLoading}>
@@ -125,6 +90,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
         <p className="text-xl font-bold tabular-nums text-foreground">
           {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
         </p>
+        {incomplete && <PartialWarning />}
       </div>
 
       {byCategory.length > 0 && (
@@ -187,17 +153,10 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
   const completed = sales.filter((s) => s.completed);
 
   const totalInvested = active.reduce((s, v) => s + v.purchase_price, 0);
-  const totalReceivable = pending.reduce(
-    (s, sale) =>
-      s +
-      (sale.installments_count - sale.installments_paid) *
-        sale.installments_amount,
-    0,
-  );
-  const totalProfit = completed.reduce(
-    (s, sale) => s + (sale.total_sale_price - sale.vehicle.purchase_price),
-    0,
-  );
+  // Same helpers the vehicles screens use. Inlining the arithmetic here is what
+  // made this widget ignore `extra_paid` and disagree with "A Receber".
+  const totalReceivable = sumSalesRemaining(pending);
+  const totalProfit = sumSalesProfit(completed);
 
   const isLoading = loadingV || loadingS;
 
@@ -343,15 +302,12 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
   const showBens = isVisible("bens");
 
   const { data: assets = [], isLoading: loadingAssets } = useInvestmentAssetsQuery();
-  const { data: usdRate } = useExchangeRate();
   const { data: vehicles = [], isLoading: loadingVehicles } = useVehiclesQuery();
   const { data: personalAssets = [], isLoading: loadingPersonal } = usePersonalAssetsQuery();
-  const { toBrl: toInvBrl } = useLiveBrl(assets, usdRate);
+  const { total: totalAssets, incomplete } = useAssetValuation(assets);
 
-  const totalInvestimentos = useMemo(() => {
-    if (!showInv) return 0;
-    return assets.reduce((sum, a) => sum + toInvBrl(a), 0);
-  }, [assets, usdRate, showInv, toInvBrl]);
+  const totalInvestimentos = showInv ? totalAssets : 0;
+  const isPartial = showInv && incomplete;
 
   const totalVeiculos = showMot
     ? vehicles.filter((v) => v.status === "active").reduce((s, v) => s + v.purchase_price, 0)
@@ -377,6 +333,7 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
         <p className="text-xl font-bold tabular-nums text-foreground">
           {hideValues ? HIDDEN_VALUE : formatCurrency(totalGeral)}
         </p>
+        {isPartial && <PartialWarning />}
       </div>
 
       {lines.length === 0 ? (

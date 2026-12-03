@@ -1,28 +1,31 @@
 import type { Installment, Transaction } from '@/domain'
 import type { Card } from '@/domain/card'
-import { addMonths, formatMonth, monthOf } from './dateUtils'
+import { addMonths, formatMonth, isoDate, monthOf, shiftMonths } from './dateUtils'
 
-export function dueDate(purchaseDate: string, dueDay: number, monthOffset: number): string {
-  const [y, m] = purchaseDate.split('-').map(Number)
-  const base = new Date(y, m - 1, 1)
-  const target = addMonths(base, monthOffset + 1)
-  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
-  const day = Math.min(dueDay, lastDay)
-  return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+// Only the billing-cycle fields are needed to schedule a due date.
+export type CardCycle = Pick<Card, 'due_day'> & Partial<Pick<Card, 'closing_day'>>
+
+/**
+ * How many months after the purchase the first invoice is due.
+ * A purchase made on or before the closing day lands on the invoice that
+ * closes this month (due next month); a purchase made after it lands on the
+ * following invoice. Falls back to 1 when the closing day is unknown.
+ */
+export function invoiceMonthOffset(purchaseDay: number, closingDay?: number): number {
+  if (closingDay == null) return 1
+  return purchaseDay > closingDay ? 2 : 1
 }
 
-function recurringDueDate(purchaseDate: string, monthOffset: number): string {
+export function dueDate(purchaseDate: string, card: CardCycle, monthOffset: number): string {
   const [y, m, d] = purchaseDate.split('-').map(Number)
-  const target = addMonths(new Date(y, m - 1, 1), monthOffset)
-  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
-  const day = Math.min(d, lastDay)
-  return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const offset = invoiceMonthOffset(d, card.closing_day) + monthOffset
+  return isoDate(y, m, card.due_day, offset)
 }
 
 export function generateInstallments(
   transactionId: string,
   tx: Pick<Transaction, 'total_amount' | 'total_installments' | 'purchase_date' | 'type' | 'is_recurring'>,
-  card?: Card,
+  card?: CardCycle,
   paidUpTo?: number,
 ): Omit<Installment, 'id'>[] {
   if (tx.is_recurring) {
@@ -32,7 +35,8 @@ export function generateInstallments(
       tx.purchase_date,
       monthOf(tx.purchase_date),
       1,
-      12
+      12,
+      card,
     )
   }
 
@@ -40,29 +44,22 @@ export function generateInstallments(
   const base = Math.floor((tx.total_amount / count) * 100) / 100
   const last = Math.round((tx.total_amount - base * (count - 1)) * 100) / 100
 
-  return Array.from({ length: count }, (_, i) => {
-    let due: string
-
-    if (tx.type === 'credit_card' && card) {
-      due = dueDate(tx.purchase_date, card.due_day, i)
-    } else {
-      const [y, m, d] = tx.purchase_date.split('-').map(Number)
-      const target = addMonths(new Date(y, m - 1, d), i)
-      due = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`
-    }
-
-    return {
-      transaction_id: transactionId,
-      number: i + 1,
-      amount: i === count - 1 ? last : base,
-      due_date: due,
-      paid: paidUpTo != null && (i + 1) <= paidUpTo,
-    }
-  })
+  return Array.from({ length: count }, (_, i) => ({
+    transaction_id: transactionId,
+    number: i + 1,
+    amount: i === count - 1 ? last : base,
+    due_date:
+      tx.type === 'credit_card' && card
+        ? dueDate(tx.purchase_date, card, i)
+        : shiftMonths(tx.purchase_date, i),
+    paid: paidUpTo != null && i + 1 <= paidUpTo,
+  }))
 }
 
 // Generates `count` recurring installments starting from `startMonth`, numbered from `startNumber`.
 // Each installment equals the monthly amount (total_amount on the transaction).
+// When the charge sits on a card, it falls on the card's due day so it lines up
+// with the invoice it belongs to; otherwise it keeps the purchase day.
 export function generateRecurringExtension(
   transactionId: string,
   monthlyAmount: number,
@@ -70,23 +67,19 @@ export function generateRecurringExtension(
   startMonth: string,
   startNumber: number,
   count: number,
+  card?: CardCycle,
 ): Omit<Installment, 'id'>[] {
   const [sy, sm] = startMonth.split('-').map(Number)
-  const [, , d] = purchaseDate.split('-').map(Number)
+  const [, , purchaseDay] = purchaseDate.split('-').map(Number)
+  const day = card ? card.due_day : purchaseDay
 
-  return Array.from({ length: count }, (_, i) => {
-    const target = addMonths(new Date(sy, sm - 1, 1), i)
-    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
-    const day = Math.min(d, lastDay)
-    const due = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    return {
-      transaction_id: transactionId,
-      number: startNumber + i,
-      amount: monthlyAmount,
-      due_date: due,
-      paid: false,
-    }
-  })
+  return Array.from({ length: count }, (_, i) => ({
+    transaction_id: transactionId,
+    number: startNumber + i,
+    amount: monthlyAmount,
+    due_date: isoDate(sy, sm, day, i),
+    paid: false,
+  }))
 }
 
 // Generates installments for numbers startNum..endNum (1-based), each with the given fixed amount.
@@ -97,23 +90,22 @@ export function generateInstallmentsRange(
   endNum: number,
   purchaseDate: string,
   amount: number,
-  card?: Card,
+  card?: CardCycle,
 ): Omit<Installment, 'id'>[] {
   return Array.from({ length: endNum - startNum + 1 }, (_, i) => {
     const idx = startNum - 1 + i // 0-based month offset
-    let due: string
-    if (card) {
-      due = dueDate(purchaseDate, card.due_day, idx)
-    } else {
-      const [y, m, d] = purchaseDate.split('-').map(Number)
-      const target = addMonths(new Date(y, m - 1, d), idx)
-      due = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`
+    return {
+      transaction_id: transactionId,
+      number: startNum + i,
+      amount,
+      due_date: card ? dueDate(purchaseDate, card, idx) : shiftMonths(purchaseDate, idx),
+      paid: false,
     }
-    return { transaction_id: transactionId, number: startNum + i, amount, due_date: due, paid: false }
   })
 }
 
-// Returns YYYY-MM that is `months` months ahead of today
+// Returns YYYY-MM that is `months` months ahead of the current month.
 export function futureMonth(months: number): string {
-  return formatMonth(addMonths(new Date(), months))
+  const now = new Date()
+  return formatMonth(addMonths(new Date(now.getFullYear(), now.getMonth(), 1), months))
 }

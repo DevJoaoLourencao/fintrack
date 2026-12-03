@@ -7,3 +7,5 @@ export type { Transaction, TransactionCreate, TransactionType, ActiveSubscriptio
 export type { Installment, RichInstallment, ActiveInstallmentGroup } from './installment'
 export type { Invoice, InvoiceCreate } from './invoice'
 export type { PersonalAsset, PersonalAssetCreate, PersonalAssetCategory } from './personalAsset'
+export type { PortfolioNote } from './portfolioNote'
+export type { Financing, FinancingCreate, FinancingEdit, FinancingSystem, FinancingInstallment, FinancingInstallmentCreate, FinancingAmortization, FinancingAmortizationCreate, AmortizationEffect, FinancingBalanceUpdate, FinancingBalanceUpdateCreate } from './financing'

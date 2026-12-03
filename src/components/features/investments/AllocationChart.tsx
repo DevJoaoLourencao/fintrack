@@ -1,15 +1,7 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import type { InvestmentSnapshot } from '@/domain'
+import { ASSET_CATEGORIES } from '@/lib/assetUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
-
-const CATEGORIES = [
-  { key: 'acoes'                as const, label: 'Ações',                    color: '#6366f1' },
-  { key: 'fiis'                 as const, label: 'FIIs',                     color: '#f59e0b' },
-  { key: 'cripto'               as const, label: 'Cripto',                   color: '#f97316' },
-  { key: 'internacional'        as const, label: 'Internacional',            color: '#8b5cf6' },
-  { key: 'renda_fixa'           as const, label: 'Renda Fixa',              color: '#10b981' },
-  { key: 'reserva_oportunidade' as const, label: 'Reserva de Oportunidade', color: '#06b6d4' },
-]
 
 const formatBrl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
@@ -28,13 +20,13 @@ function CustomTooltip({ active, payload }: any) {
   const entry = payload[0].payload as ChartEntry
 
   return (
-    <div className="rounded-lg border border-border bg-neutral-900 px-3 py-2 shadow-lg">
+    <div className="rounded-lg border border-border bg-card px-3 py-2 shadow-lg">
       <div className="flex items-center gap-2 mb-1">
         <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
-        <span className="text-xs font-semibold text-white">{entry.name}</span>
+        <span className="text-xs font-semibold text-foreground">{entry.name}</span>
       </div>
-      <p className="text-sm font-bold tabular-nums text-white">{hideValues ? '••••••' : formatBrl(entry.value)}</p>
-      <p className="text-xs text-neutral-400">{entry.pct.toFixed(1)}% do total</p>
+      <p className="text-sm font-bold tabular-nums text-foreground">{hideValues ? '••••••' : formatBrl(entry.value)}</p>
+      <p className="text-xs text-muted-foreground">{entry.pct.toFixed(1)}% do total</p>
     </div>
   )
 }
@@ -74,7 +66,7 @@ interface Props {
 }
 
 export function AllocationChart({ snapshot }: Props) {
-  const rawData = CATEGORIES
+  const rawData = ASSET_CATEGORIES
     .map((c) => ({ name: c.label, value: snapshot[c.key], color: c.color }))
     .filter((d) => d.value > 0)
 

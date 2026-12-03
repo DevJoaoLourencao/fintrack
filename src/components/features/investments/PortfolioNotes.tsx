@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { TrashIcon, Pencil1Icon, CheckIcon, Cross2Icon } from '@radix-ui/react-icons'
 import { usePortfolioNotesQuery, useAddPortfolioNote, useUpdatePortfolioNote, useDeletePortfolioNote } from '@/hooks/usePortfolioNotes'
 import { ConfirmDialog } from '@/components/features/ConfirmDialog'
-import type { PortfolioNote } from '@/services/portfolioNotes'
+import type { PortfolioNote } from '@/domain'
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso)
