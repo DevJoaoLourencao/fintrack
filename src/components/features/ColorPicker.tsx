@@ -24,13 +24,14 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
           type="button"
           onClick={() => onChange(color)}
           className={clsx(
-            'h-8 w-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2',
-            value === color && 'ring-2 ring-offset-2 ring-current'
+            'flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-150 ease-spring',
+            'hover:scale-110 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
+            value === color && 'ring-2 ring-foreground/70 ring-offset-2 ring-offset-card'
           )}
           style={{ backgroundColor: color }}
           aria-label={color}
         >
-          {value === color && <CheckIcon className="h-4 w-4 text-white" />}
+          {value === color && <CheckIcon className="h-3.5 w-3.5 text-white" />}
         </button>
       ))}
 
@@ -39,15 +40,16 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
         type="button"
         onClick={() => inputRef.current?.click()}
         className={clsx(
-          'h-8 w-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 overflow-hidden',
-          isCustom && 'ring-2 ring-offset-2 ring-current'
+          'flex h-7 w-7 items-center justify-center overflow-hidden rounded-full transition-transform duration-150 ease-spring',
+          'hover:scale-110 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
+          isCustom && 'ring-2 ring-foreground/70 ring-offset-2 ring-offset-card'
         )}
         style={isCustom ? { backgroundColor: value } : undefined}
         aria-label="Cor personalizada"
         title="Cor personalizada"
       >
         {isCustom
-          ? <CheckIcon className="h-4 w-4 text-white" />
+          ? <CheckIcon className="h-3.5 w-3.5 text-white" />
           : <span
               className="h-full w-full block rounded-full"
               style={{ background: 'conic-gradient(hsl(0,80%,55%), hsl(45,80%,55%), hsl(90,70%,45%), hsl(150,70%,40%), hsl(200,80%,50%), hsl(240,80%,60%), hsl(280,80%,55%), hsl(320,80%,55%), hsl(360,80%,55%))' }}

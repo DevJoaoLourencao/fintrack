@@ -1,6 +1,7 @@
-import * as Dialog from '@radix-ui/react-dialog'
 import type { RichInstallment } from '@/domain'
-import { Button } from '@/components/ui/Button'
+import { clsx } from 'clsx'
+import { ConfirmSheet, Sheet } from '@/components/ui/Sheet'
+import { Spinner } from '@/components/ui/Spinner'
 
 interface DeleteInstallmentDialogProps {
   open: boolean
@@ -14,6 +15,56 @@ interface DeleteInstallmentDialogProps {
   loadingFromHere?: boolean
 }
 
+/**
+ * One choice per row, stacked, each saying what it removes and what it keeps.
+ * This is the action sheet: the rows are full-width, the reach of each one is
+ * spelled out under its label, and the two that cannot be undone are in the
+ * destructive colour — as text, not as a coloured panel. The previous version
+ * painted one row amber and one red, which made the dialog look like a
+ * warning rather than a choice.
+ */
+function Choice({
+  label,
+  detail,
+  tone,
+  loading,
+  disabled,
+  onClick,
+}: {
+  label: string
+  detail: string
+  tone?: 'danger'
+  loading?: boolean
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={clsx(
+        'flex w-full items-center gap-3 border-b border-separator px-4 py-3 text-left last:border-b-0',
+        'transition-colors hover:bg-fill active:bg-fill-2 disabled:opacity-40',
+        'focus-visible:bg-fill-2 focus-visible:outline-none'
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span
+          className={clsx(
+            'block text-base font-medium',
+            tone === 'danger' ? 'text-danger' : 'text-foreground'
+          )}
+        >
+          {label}
+        </span>
+        <span className="mt-0.5 block text-sm text-label-3">{detail}</span>
+      </span>
+      {loading && <Spinner size="sm" className="text-label-3" />}
+    </button>
+  )
+}
+
 export function DeleteInstallmentDialog({
   open,
   onOpenChange,
@@ -25,86 +76,66 @@ export function DeleteInstallmentDialog({
   loadingAll,
   loadingFromHere,
 }: DeleteInstallmentDialogProps) {
-  const isRecurring = item.transaction.type === 'recurring' || item.transaction.type === 'subscription'
+  const isRecurring =
+    item.transaction.type === 'recurring' || item.transaction.type === 'subscription'
   const isMulti = item.transaction.total_installments > 1
   const showChoices = isRecurring || isMulti
   const loading = loadingOne || loadingAll || loadingFromHere
   const [y, m] = item.due_date.split('-')
   const monthLabel = `${m}/${y}`
 
+  // Nothing to choose between: one occurrence, one question.
+  if (!showChoices) {
+    return (
+      <ConfirmSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Excluir lançamento?"
+        message={item.transaction.description}
+        confirmLabel="Excluir"
+        loading={loadingAll}
+        onConfirm={onDeleteAll}
+      />
+    )
+  }
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            Excluir lançamento
-          </Dialog.Title>
-          <p className="mb-4 truncate text-sm text-muted-foreground">
-            {item.transaction.description}
-          </p>
-
-          {showChoices ? (
-            <div className="space-y-3">
-              {/* Só este mês — always shown when there are choices */}
-              <button
-                type="button"
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-left transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-                onClick={onDeleteOne}
-                disabled={loading}
-              >
-                <p className="text-sm font-medium text-foreground">Só este mês</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Remove apenas a ocorrência de {monthLabel}
-                </p>
-              </button>
-
-              {/* Este e próximos — any lançamento that spans more than one month */}
-              <button
-                type="button"
-                className="w-full rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left transition-colors hover:bg-orange-100 focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:opacity-50 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:bg-orange-950/30"
-                onClick={onDeleteFromHere}
-                disabled={loading}
-              >
-                <p className="text-sm font-medium text-orange-700 dark:text-orange-400">Este e próximos</p>
-                <p className="mt-0.5 text-xs text-orange-600 dark:text-orange-500">
-                  Remove a partir de {monthLabel} em diante · {isRecurring ? 'histórico anterior preservado' : 'parcelas anteriores preservadas'}
-                </p>
-              </button>
-
-              {/* Parcelamento inteiro — only for non-recurring multi-installment */}
-              {isMulti && !isRecurring && (
-                <button
-                  type="button"
-                  className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-left transition-colors hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 disabled:opacity-50 dark:border-red-900/40 dark:bg-red-950/20 dark:hover:bg-red-950/30"
-                  onClick={onDeleteAll}
-                  disabled={loading}
-                >
-                  <p className="text-sm font-medium text-red-600 dark:text-red-400">Parcelamento inteiro</p>
-                  <p className="mt-0.5 text-xs text-red-500 dark:text-red-500">
-                    Remove todas as {item.transaction.total_installments} parcelas
-                  </p>
-                </button>
-              )}
-            </div>
-          ) : (
-            <p className="mb-4 text-sm text-muted-foreground">
-              Tem certeza que deseja excluir este lançamento?
-            </p>
-          )}
-
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={loading}>
-              Cancelar
-            </Button>
-            {!showChoices && (
-              <Button variant="destructive" onClick={onDeleteAll} loading={loadingAll}>
-                Excluir
-              </Button>
-            )}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Excluir lançamento"
+      description={item.transaction.description}
+      size="sm"
+    >
+      <div className="overflow-hidden rounded-2xl bg-fill">
+        <Choice
+          label="Só este mês"
+          detail={`Remove apenas a ocorrência de ${monthLabel}`}
+          loading={loadingOne}
+          disabled={loading}
+          onClick={onDeleteOne}
+        />
+        <Choice
+          label="Este e os próximos"
+          detail={`A partir de ${monthLabel} · ${
+            isRecurring ? 'histórico anterior preservado' : 'parcelas anteriores preservadas'
+          }`}
+          tone="danger"
+          loading={loadingFromHere}
+          disabled={loading}
+          onClick={onDeleteFromHere}
+        />
+        {isMulti && !isRecurring && (
+          <Choice
+            label="Parcelamento inteiro"
+            detail={`Remove todas as ${item.transaction.total_installments} parcelas`}
+            tone="danger"
+            loading={loadingAll}
+            disabled={loading}
+            onClick={onDeleteAll}
+          />
+        )}
+      </div>
+    </Sheet>
   )
 }
