@@ -172,7 +172,7 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
           </div>
 
           <div className="mt-5 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={update.isPending}>
+            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={update.isPending}>
               Cancelar
             </Button>
             <Button

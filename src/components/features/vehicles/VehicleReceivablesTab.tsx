@@ -81,7 +81,7 @@ function ExtraPaymentDialog({
             </p>
 
             <div className="flex justify-end gap-3 pt-1">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={addExtra.isPending}>
+              <Button type="button" variant="plain" onClick={() => onOpenChange(false)} disabled={addExtra.isPending}>
                 Cancelar
               </Button>
               <Button type="submit" loading={addExtra.isPending} disabled={!isValid}>
@@ -261,7 +261,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
 
             {remainingValue > 0 && (
               <Button
-                variant="ghost"
+                variant="plain"
                 className="w-full border border-border text-xs"
                 loading={markPaid.isPending}
                 onClick={() => markPaid.mutate(sale)}

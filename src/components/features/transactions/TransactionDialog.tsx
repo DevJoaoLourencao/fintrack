@@ -497,7 +497,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
             <div className="flex justify-end gap-3 pt-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="plain"
                 onClick={() => onOpenChange(false)}
                 disabled={addTransaction.isPending}
               >

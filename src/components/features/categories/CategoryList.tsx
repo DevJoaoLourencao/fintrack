@@ -67,7 +67,7 @@ export function CategoryList() {
 
               <div className="flex items-center gap-1">
                 <Button
-                  variant="ghost"
+                  variant="plain"
                   className="h-8 gap-1.5 px-2 text-xs"
                   onClick={() => setEditCategory(cat)}
                 >
@@ -75,7 +75,7 @@ export function CategoryList() {
                   Editar
                 </Button>
                 <Button
-                  variant="ghost"
+                  variant="plain"
                   className="h-8 gap-1.5 px-2 text-xs text-red-500 hover:text-red-600"
                   onClick={() => setDeleteId(cat.id)}
                 >

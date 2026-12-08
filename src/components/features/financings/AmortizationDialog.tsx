@@ -167,7 +167,7 @@ export function AmortizationDialog({ open, onOpenChange, financing, unpaid }: Pr
           </div>
 
           <div className="mt-6 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={amortize.isPending}>
+            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={amortize.isPending}>
               Cancelar
             </Button>
             <Button

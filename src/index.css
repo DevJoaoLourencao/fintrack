@@ -2,94 +2,191 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * The token layer follows the shape of Apple's semantic system colours rather
+ * than naming surfaces after what they happen to look like. Two groups matter:
+ *
+ *   labels  — `foreground`, `label-2`, `label-3`, `label-4`: one text colour
+ *             per level of importance, all the same hue, separated by opacity.
+ *             Hierarchy on an Apple screen comes from this plus type size, not
+ *             from giving each thing its own colour.
+ *   fills   — `fill`, `fill-2`, `fill-3`: translucent greys that sit on top of
+ *             whatever surface they land on. A segmented control, a tinted
+ *             button and a chip all use these, so they stay legible over the
+ *             page, over a card and over a sheet without a variant each.
+ *
+ * `separator` is the hairline. It is translucent on purpose: a solid 1px rule
+ * reads as a border, a translucent sub-pixel one reads as a fold in the same
+ * material, which is the whole difference between a web table and a grouped
+ * list.
+ *
+ * The palette the user chose stays the accent — `primary`, `brand`, `accent`.
+ * Everything structural is neutral, because colour in this idiom marks what
+ * you can act on.
+ */
+
 @layer base {
   :root {
     /* Light: creme e verde-garrafa, com o ouro como realce.
        #FCD800 (ouro) · #FFEEC3 (creme) · #005335 (verde) */
-    --background: 44 78% 95%;
+    --background: 44 70% 95%;
     --foreground: 160 45% 9%;
+    --label-2: 158 18% 36%;
+    --label-3: 156 12% 55%;
+    --label-4: 154 10% 68%;
+
     --primary: 158 100% 16%;
     --primary-foreground: 45 100% 97%;
     --brand: 158 100% 16%;
     --brand-deep: 162 100% 9%;
     --accent: 51 100% 49%;
     --accent-foreground: 160 100% 10%;
-    --muted: 152 28% 89%;
-    --muted-foreground: 158 22% 32%;
-    --border: 155 24% 80%;
-    --card: 150 40% 99%;
+
+    --muted: 152 24% 90%;
+    --muted-foreground: 158 18% 36%;
+    --fill: 158 22% 12%;
+    --fill-opacity: 0.06;
+    --fill-2-opacity: 0.1;
+    --fill-3-opacity: 0.16;
+
+    --separator: 158 20% 20%;
+    --separator-opacity: 0.14;
+    --border: 155 22% 82%;
+
+    /* `card` is the grouped-content surface — Apple's
+       secondarySystemGroupedBackground. It is lighter than the page, so a
+       group of rows reads as an island lifted off it with almost no shadow. */
+    --card: 48 60% 99%;
     --card-foreground: 160 45% 9%;
-    /* The sidebar is its own surface, a shade deeper than the page in light
-       and a shade darker in dark. It had been declared here and then ignored:
-       the component painted itself with a slate-50-to-white gradient, so in
-       light the sidebar and the content were both white and the app lost its
-       spatial structure. In light it is now the verde-garrafa itself — see
-       `.sidebar-surface`, which flips the tokens its children read. */
+    --elevated: 0 0% 100%;
+
+    /* Chrome that content scrolls under. The alpha is what makes it a
+       material: the blur behind it only reads if some of the page shows
+       through. */
+    --material: 44 70% 95%;
+    --material-opacity: 0.72;
+
     --sidebar: 158 100% 16%;
     --success: 152 90% 24%;
     --success-foreground: 0 0% 100%;
-    --warning: 44 100% 38%;
+    --warning: 38 95% 40%;
     --warning-foreground: 45 100% 97%;
+    --danger: 2 72% 46%;
+    --danger-foreground: 0 0% 100%;
   }
 
   .dark {
     /* Dark: roxo profundo. #430B57 (fundo) · #8D31B0 (ação) · #EEC5FD (realce).
-       --primary é aberto o bastante para ser lido como texto sobre o fundo;
-       --brand é o roxo cheio da palheta, que só aparece como superfície com
-       texto branco por cima. */
-    --background: 284 50% 7%;
-    --foreground: 284 55% 95%;
+       `primary` é aberto o bastante para ser lido como texto sobre o fundo;
+       `brand` é o roxo cheio da palheta, que só aparece como superfície com
+       texto claro por cima. */
+    --background: 284 45% 6%;
+    --foreground: 284 50% 96%;
+    --label-2: 284 18% 68%;
+    --label-3: 284 14% 52%;
+    --label-4: 284 12% 38%;
+
     --primary: 284 60% 68%;
     --primary-foreground: 284 80% 10%;
     --brand: 283 56% 44%;
     --brand-deep: 284 78% 19%;
     --accent: 284 93% 88%;
     --accent-foreground: 284 80% 10%;
-    --muted: 284 30% 17%;
-    --muted-foreground: 284 20% 68%;
-    --border: 284 28% 23%;
-    --card: 284 40% 11%;
-    --card-foreground: 284 55% 95%;
-    --sidebar: 284 62% 5%;
-    --success: 158 70% 52%;
+
+    --muted: 284 26% 16%;
+    --muted-foreground: 284 18% 68%;
+    --fill: 284 80% 92%;
+    --fill-opacity: 0.08;
+    --fill-2-opacity: 0.13;
+    --fill-3-opacity: 0.2;
+
+    --separator: 284 60% 80%;
+    --separator-opacity: 0.16;
+    --border: 284 26% 22%;
+
+    /* In dark the grouped surface is *lighter* than the page, the same way it
+       is in light — the island always comes toward you. */
+    --card: 284 32% 11%;
+    --card-foreground: 284 50% 96%;
+    --elevated: 284 30% 14%;
+
+    --material: 284 40% 9%;
+    --material-opacity: 0.7;
+
+    --sidebar: 284 55% 4%;
+    --success: 152 65% 52%;
     --success-foreground: 160 100% 8%;
-    --warning: 51 100% 58%;
+    --warning: 38 95% 60%;
     --warning-foreground: 284 80% 10%;
+    --danger: 2 85% 66%;
+    --danger-foreground: 284 80% 10%;
   }
 
-  /* O rail do sidebar é uma superfície sólida no light, então os tokens que
-     os filhos leem são redefinidos nele. No dark o rail continua sendo o roxo
+  /* O rail do sidebar é uma superfície sólida no light, então os tokens que os
+     filhos leem são redefinidos nele. No dark o rail continua sendo o roxo
      mais fundo do tema, com os mesmos tokens da página. */
   .sidebar-surface {
     --foreground: 45 100% 97%;
-    --muted-foreground: 150 35% 75%;
+    --label-2: 150 30% 78%;
+    --label-3: 150 24% 64%;
+    --separator: 60 100% 95%;
+    --separator-opacity: 0.16;
     --border: 158 65% 24%;
+    --fill: 60 100% 96%;
+    --fill-opacity: 0.1;
+    --fill-2-opacity: 0.16;
+    --fill-3-opacity: 0.24;
     --primary: 51 100% 49%;
     --primary-foreground: 160 100% 10%;
+    --material: 158 100% 16%;
+    --material-opacity: 0.82;
   }
 
   .dark .sidebar-surface {
-    --foreground: 284 55% 95%;
-    --muted-foreground: 284 20% 68%;
-    --border: 284 28% 23%;
+    --foreground: 284 50% 96%;
+    --label-2: 284 18% 68%;
+    --label-3: 284 14% 52%;
+    --separator: 284 60% 80%;
+    --separator-opacity: 0.16;
+    --border: 284 26% 22%;
+    --fill: 284 80% 92%;
+    --fill-opacity: 0.08;
+    --fill-2-opacity: 0.13;
+    --fill-3-opacity: 0.2;
     --primary: 284 60% 68%;
     --primary-foreground: 284 80% 10%;
+    --material: 284 50% 6%;
+    --material-opacity: 0.78;
   }
 
-  * {
-    @apply border-border;
+  html {
+    /* Apple's type is set tight and the optical sizing matters at 11–13px,
+       which is where most of this app's numbers live. */
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-background text-foreground antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+      Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    font-feature-settings: 'cv05' 1, 'cv08' 1, 'ss03' 1;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Monetary figures line up in columns only with lining tabular figures, and
+     a ledger that does not line up is the first thing that reads as un-Apple.
+     Applied at the root so no individual number has to remember. */
+  .tabular,
+  table,
+  input[type='number'] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The scrollbar is chrome, and Apple's is overlay — invisible until you
+     scroll. This is as close as a stylesheet gets. */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 9px;
+    height: 9px;
   }
 
   ::-webkit-scrollbar-track {
@@ -97,6 +194,50 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply rounded-full bg-border;
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+    background-color: hsl(var(--separator) / 0.35);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--separator) / 0.6);
+  }
+
+  /* The focus ring is the system one: a 3px halo in the accent, outside the
+     control, never a border swap — a border swap resizes the control by a
+     pixel and makes the whole form twitch. */
+  :focus-visible {
+    outline: none;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.22);
+  }
+}
+
+@layer utilities {
+  /* The activity indicator's spokes. Each one is handed its own delay inline,
+     so the keyframe itself only has to describe one spoke fading out. */
+  @keyframes spokeFade {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.12;
+    }
+  }
+
+  /* A reduced-motion user gets the state change without the travel. Written
+     once here rather than per-component. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

@@ -20,7 +20,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, onConfir
           <Dialog.Title className="text-lg font-semibold text-foreground">{title}</Dialog.Title>
           <Dialog.Description className="mt-2 text-sm text-muted-foreground">{description}</Dialog.Description>
           <div className="mt-6 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={loading}>
               Cancelar
             </Button>
             <Button variant="destructive" onClick={onConfirm} loading={loading}>

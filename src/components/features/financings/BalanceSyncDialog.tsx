@@ -188,7 +188,7 @@ export function BalanceSyncDialog({ open, onOpenChange, financing, unpaid, lastS
           </div>
 
           <div className="mt-6 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={sync.isPending}>
+            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={sync.isPending}>
               Cancelar
             </Button>
             <Button

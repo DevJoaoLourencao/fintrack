@@ -114,7 +114,7 @@ function CardForm({ card, onDone }: { card?: Card; onDone: () => void }) {
         </div>
       </div>
       <div className="flex justify-end gap-3 pt-2">
-        <Button type="button" variant="ghost" onClick={onDone} disabled={loading}>
+        <Button type="button" variant="plain" onClick={onDone} disabled={loading}>
           Cancelar
         </Button>
         <Button type="submit" loading={loading}>

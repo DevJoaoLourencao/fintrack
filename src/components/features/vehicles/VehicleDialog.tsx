@@ -160,7 +160,7 @@ export function VehicleDialog({ open, onOpenChange, vehicle }: Props) {
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
+              <Button type="button" variant="plain" onClick={() => onOpenChange(false)} disabled={isPending}>
                 Cancelar
               </Button>
               <Button type="submit" loading={isPending}>

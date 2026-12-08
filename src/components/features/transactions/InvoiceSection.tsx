@@ -108,7 +108,7 @@ function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDia
           <div className="mt-4 flex items-center justify-between gap-3">
             {existing ? (
               <Button
-                variant="ghost"
+                variant="plain"
                 className="text-xs text-red-500 hover:text-red-600"
                 onClick={handleDelete}
                 loading={remove.isPending}
@@ -121,7 +121,7 @@ function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDia
             )}
             <div className="flex gap-2">
               <Button
-                variant="ghost"
+                variant="plain"
                 onClick={() => onOpenChange(false)}
                 disabled={upsert.isPending || remove.isPending}
               >

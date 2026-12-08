@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { PlusIcon } from '@radix-ui/react-icons'
-import { clsx } from 'clsx'
 import { Button } from '@/components/ui/Button'
+import { Page } from '@/components/ui/Page'
+import { Stat, StatRow } from '@/components/ui/Stat'
 import { FinancingList } from '@/components/features/financings/FinancingList'
 import { FinancingDialog } from '@/components/features/financings/FinancingDialog'
 import { useFinancings } from '@/hooks/useFinancings'
@@ -9,16 +10,13 @@ import { amortizationTotals } from '@/lib/financingUtils'
 import { formatDateShort } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 import { maskMoney } from '@/lib/money'
-import { Stat } from '@/components/ui/Stat'
-
-
 
 export function FinancingsPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const { hideValues } = useHideValuesStore()
   const { data: financings, isLoading } = useFinancings()
 
-  const money = (v: number) => (maskMoney(v, hideValues))
+  const money = (v: number) => maskMoney(v, hideValues)
 
   const open = financings.filter((f) => !f.summary.settled)
   const totalBalance = open.reduce((sum, f) => sum + f.summary.balance, 0)
@@ -39,21 +37,16 @@ export function FinancingsPage() {
   const nextDueTotal = nextUp?.summary.nextDueTotal ?? 0
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-foreground">Financiamentos</h2>
+    <Page
+      title="Financiamentos"
+      actions={
         <Button onClick={() => setDialogOpen(true)}>
-          <PlusIcon className="mr-1.5 h-4 w-4" />
-          Cadastrar Financiamento
+          <PlusIcon className="h-4 w-4" />
+          Cadastrar
         </Button>
-      </div>
-
-      <div
-        className={clsx(
-          'grid grid-cols-1 gap-3 sm:grid-cols-2',
-          economia.count > 0 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
-        )}
-      >
+      }
+    >
+      <StatRow columns={economia.count > 0 ? 3 : 4}>
         <Stat
           label="Saldo devedor total"
           value={money(totalBalance)}
@@ -86,13 +79,11 @@ export function FinancingsPage() {
             tone="green"
           />
         )}
-      </div>
+      </StatRow>
 
       <FinancingList financings={financings} isLoading={isLoading} />
 
-      {dialogOpen && (
-        <FinancingDialog open onOpenChange={setDialogOpen} />
-      )}
-    </div>
+      {dialogOpen && <FinancingDialog open onOpenChange={setDialogOpen} />}
+    </Page>
   )
 }

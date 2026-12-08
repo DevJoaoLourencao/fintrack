@@ -79,7 +79,7 @@ export function FinancingSchedule({
           <h3 className="text-sm font-semibold text-foreground">Parcelas</h3>
           <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant="ghost"
+                variant="plain"
                 onClick={() => setAmortizeOpen(true)}
                 disabled={summary.settled || gapped}
               >
@@ -87,7 +87,7 @@ export function FinancingSchedule({
                 Amortizar
               </Button>
               <Button
-                variant="ghost"
+                variant="plain"
                 onClick={() => setSyncOpen(true)}
                 disabled={summary.settled || gapped}
               >

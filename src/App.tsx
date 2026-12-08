@@ -13,11 +13,12 @@ import { AssetsPage } from '@/pages/AssetsPage'
 import { FinancingsPage } from '@/pages/FinancingsPage'
 import { FinancingDetailPage } from '@/pages/FinancingDetailPage'
 import { useAuthListener } from '@/hooks/useAuth'
+import { Spinner } from '@/components/ui/Spinner'
 
-function Spinner() {
+function RouteSpinner() {
   return (
-    <div className="flex h-screen items-center justify-center bg-background">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+    <div className="flex h-screen items-center justify-center bg-background text-label-3">
+      <Spinner size="lg" />
     </div>
   )
 }
@@ -25,7 +26,7 @@ function Spinner() {
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((s) => s.user)
   const loading = useAuthStore((s) => s.loading)
-  if (loading) return <Spinner />
+  if (loading) return <RouteSpinner />
   if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
@@ -33,7 +34,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((s) => s.user)
   const loading = useAuthStore((s) => s.loading)
-  if (loading) return <Spinner />
+  if (loading) return <RouteSpinner />
   if (user) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }

@@ -1,10 +1,11 @@
 import { clsx } from 'clsx'
+import type { ReactNode } from 'react'
 
 export interface StatProps {
   label: string
   /** Already formatted — mask it with `useMoney()` before passing it in. */
   value: string
-  sub?: string
+  sub?: ReactNode
   /** Colours the value: a gain, a loss, or neither. */
   tone?: 'green' | 'red'
   /** A colour swatch before the label, for per-category cards. */
@@ -13,24 +14,31 @@ export interface StatProps {
   loading?: boolean
   /** Caveat under the value — an incomplete total, say. */
   warning?: string
+  /** A meter or breakdown under the figure, for the few cells that need one. */
+  children?: ReactNode
 }
 
 /**
- * The label/value/sub card used across the summary rows.
+ * The label/value cell used across every summary row.
  *
  * It had been written four times — `FinancingStats`, and the three pages for
  * financiamentos, veículos and investimentos — with identical chrome and four
- * incompatible prop names for the same idea (`tone`, `highlight`, `highlight`
- * with an extra `'none'`, and a `value: number` that masked internally). The
- * duplication was invisible until a padding changed in one of them.
+ * incompatible prop names for the same idea.
  *
- * Deliberately not the dashboard's hero tile (`SummaryCards`): that one has a
- * different card — `rounded-2xl`, a left accent bar, a larger value — and
- * folding it in here would mean one component rendering two designs.
+ * Reading order here is Apple's, and it is the reverse of the web default:
+ * the **label comes first, small and secondary; the number second, large and
+ * primary**. The old version bolded the number and left the label at the same
+ * weight as everything else, so the eye had to hunt for which figure went
+ * with which caption. Fitness, Batteries and the Wallet summaries all set the
+ * caption above the figure in the secondary label.
+ *
+ * It no longer draws its own card. A row of cells lives inside one `Card`
+ * with `StatRow`, divided by hairlines — six bordered boxes in a grid is the
+ * SaaS dashboard; one island with internal rules is the native one.
  */
-export function Stat({ label, value, sub, tone, dot, loading, warning }: StatProps) {
+export function Stat({ label, value, sub, tone, dot, loading, warning, children }: StatProps) {
   return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
+    <div className="min-w-0 px-4 py-3">
       <div className="flex items-center gap-1.5">
         {dot && (
           <span
@@ -38,29 +46,101 @@ export function Stat({ label, value, sub, tone, dot, loading, warning }: StatPro
             style={{ backgroundColor: dot }}
           />
         )}
-        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="truncate text-sm text-label-2">{label}</p>
       </div>
 
       {loading ? (
-        <div className="mt-1 h-6 w-24 animate-pulse rounded bg-muted" />
+        <div className="mt-1.5 h-6 w-24 animate-pulse rounded-md bg-fill-2" />
       ) : (
         <>
           <p
             className={clsx(
-              'mt-1 text-lg font-bold tabular-nums',
-              tone === 'green' ? 'text-green-500' : tone === 'red' ? 'text-red-500' : 'text-foreground'
+              'tabular mt-0.5 truncate text-xl font-semibold',
+              tone === 'green' ? 'text-success' : tone === 'red' ? 'text-danger' : 'text-foreground'
             )}
           >
             {value}
           </p>
-          {warning && (
-            <p className="mt-0.5 text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
-              {warning}
-            </p>
-          )}
-          {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+          {warning && <p className="mt-0.5 text-xs leading-tight text-warning">{warning}</p>}
+          {sub && <p className="truncate text-sm text-label-3">{sub}</p>}
+          {children}
         </>
       )}
+    </div>
+  )
+}
+
+/**
+ * The island a row of `Stat`s sits in. The hairlines between cells are drawn
+ * by the grid's own gap showing the background through, which keeps them
+ * perfectly aligned however the cells wrap.
+ */
+export function StatRow({
+  children,
+  columns = 3,
+  className,
+}: {
+  children: ReactNode
+  columns?: 2 | 3 | 4
+  className?: string
+}) {
+  const cols = {
+    2: 'grid-cols-2',
+    3: 'grid-cols-2 sm:grid-cols-3',
+    4: 'grid-cols-2 lg:grid-cols-4',
+  }[columns]
+
+  return (
+    <div
+      className={clsx(
+        'grid gap-px overflow-hidden rounded-2xl bg-separator shadow-card',
+        // Each cell paints the card colour; the 1px grid gap left between
+        // them shows the separator underneath. One rule, no per-cell borders
+        // to get wrong at the wrap points.
+        '[&>*]:bg-card',
+        cols,
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
+ * The dashboard's hero figure: one number given the whole width, at large
+ * title size. Deliberately not a `Stat` — a hero that is just a bigger cell
+ * is not a hero.
+ */
+export function HeroStat({
+  label,
+  value,
+  sub,
+  tone,
+  loading,
+}: {
+  label: string
+  value: string
+  sub?: ReactNode
+  tone?: 'green' | 'red'
+  loading?: boolean
+}) {
+  return (
+    <div className="px-1 py-1">
+      <p className="text-base text-label-2">{label}</p>
+      {loading ? (
+        <div className="mt-2 h-10 w-56 animate-pulse rounded-lg bg-fill-2" />
+      ) : (
+        <p
+          className={clsx(
+            'tabular mt-1 font-display text-4xl font-semibold',
+            tone === 'green' ? 'text-success' : tone === 'red' ? 'text-danger' : 'text-foreground'
+          )}
+        >
+          {value}
+        </p>
+      )}
+      {sub && <p className="mt-1 text-base text-label-3">{sub}</p>}
     </div>
   )
 }

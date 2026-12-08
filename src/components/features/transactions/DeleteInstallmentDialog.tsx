@@ -94,7 +94,7 @@ export function DeleteInstallmentDialog({
           )}
 
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={loading}>
               Cancelar
             </Button>
             {!showChoices && (

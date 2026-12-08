@@ -116,7 +116,7 @@ export function FinancingDocuments({ financingId, documents }: Props) {
         />
         <Button
           type="button"
-          variant="ghost"
+          variant="plain"
           onClick={() => inputRef.current?.click()}
           loading={upload.isPending}
         >

@@ -116,7 +116,7 @@ export function PayInstallmentDialog({
           </div>
 
           <div className="mt-6 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pay.isPending}>
+            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={pay.isPending}>
               Cancelar
             </Button>
             <Button

@@ -1,30 +1,37 @@
-import { MonthSelector } from "@/components/features/MonthSelector";
-import { AssinaturasPanel } from "@/components/features/transactions/AssinaturasPanel";
-import { AvulsosSection } from "@/components/features/transactions/AvulsosSection";
-import { CardSection } from "@/components/features/transactions/CardSection";
-import { RecurrentesSection } from "@/components/features/transactions/RecurrentesSection";
-import { TransactionDialog } from "@/components/features/transactions/TransactionDialog";
-import { Button } from "@/components/ui/Button";
-import { useInstallmentsByMonth } from "@/hooks/useInstallments";
-import { useInvoicesQuery } from "@/hooks/useInvoices";
-import { formatCurrency } from "@/lib/dateUtils";
-import { computeHybridTotal } from "@/lib/invoiceUtils";
-import { useFiltersStore } from "@/stores/filtersStore";
-import { useHideValuesStore } from "@/stores/hideValuesStore";
-import { PlusIcon } from "@radix-ui/react-icons";
-import { useMemo, useState } from "react";
+import { MonthSelector } from '@/components/features/MonthSelector'
+import { AssinaturasPanel } from '@/components/features/transactions/AssinaturasPanel'
+import { AvulsosSection } from '@/components/features/transactions/AvulsosSection'
+import { CardSection } from '@/components/features/transactions/CardSection'
+import { RecurrentesSection } from '@/components/features/transactions/RecurrentesSection'
+import { TransactionDialog } from '@/components/features/transactions/TransactionDialog'
+import { Button } from '@/components/ui/Button'
+import { Page, EmptyState } from '@/components/ui/Page'
+import { Stat, StatRow } from '@/components/ui/Stat'
+import { useInstallmentsByMonth } from '@/hooks/useInstallments'
+import { useInvoicesQuery } from '@/hooks/useInvoices'
+import { formatCurrency } from '@/lib/dateUtils'
+import { computeHybridTotal } from '@/lib/invoiceUtils'
+import { useFiltersStore } from '@/stores/filtersStore'
+import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { ListBulletIcon, PlusIcon } from '@radix-ui/react-icons'
+import { useMemo, useState } from 'react'
 import { maskMoney } from '@/lib/money'
-
 
 // ── SummaryRow ────────────────────────────────────────────────────────────────
 
 interface SummaryRowProps {
-  grandTotal: number;
-  cardTotal: number;
-  recurrentesTotal: number;
-  subscriptionOnCardTotal: number;
-  cardStatus: { paid: number; pending: number; total: number };
-  hideValues: boolean;
+  grandTotal: number
+  cardTotal: number
+  recurrentesTotal: number
+  subscriptionOnCardTotal: number
+  cardStatus: { paid: number; pending: number; total: number }
+  hideValues: boolean
+}
+
+/** Joins the parts of a breakdown with the interpunct the platform uses. */
+function parts(...bits: (string | false | null | undefined)[]) {
+  const kept = bits.filter(Boolean) as string[]
+  return kept.length > 0 ? kept.join(' · ') : undefined
 }
 
 function SummaryRow({
@@ -35,93 +42,88 @@ function SummaryRow({
   cardStatus,
   hideValues,
 }: SummaryRowProps) {
-  const fmt = (v: number) => (maskMoney(v, hideValues));
-  const recurrentesComAssinaturas = recurrentesTotal + subscriptionOnCardTotal;
-  const paidPct =
-    cardStatus.total > 0 ? (cardStatus.paid / cardStatus.total) * 100 : 0;
+  const fmt = (v: number) => maskMoney(v, hideValues)
+  const recurrentesComAssinaturas = recurrentesTotal + subscriptionOnCardTotal
+  const paidPct = cardStatus.total > 0 ? (cardStatus.paid / cardStatus.total) * 100 : 0
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-      <div className="flex flex-col justify-between rounded-xl border border-border bg-card px-4 py-3">
-        <div>
-          <p className="text-xs text-muted-foreground">Total do mês</p>
-          <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
-            {fmt(grandTotal)}
-          </p>
-        </div>
-        {!hideValues && grandTotal > 0 && (
-          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-            {cardTotal > 0 && `${formatCurrency(cardTotal)} cartões`}
-            {cardTotal > 0 && recurrentesTotal > 0 && " · "}
-            {recurrentesTotal > 0 &&
-              `${formatCurrency(recurrentesTotal)} recorrentes`}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-col justify-between rounded-xl border border-border bg-card px-4 py-3">
-        <div>
-          <p className="text-xs text-muted-foreground">Cartões</p>
-          <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
-            {fmt(cardTotal)}
-          </p>
-        </div>
+    <StatRow columns={3}>
+      <Stat
+        label="Total do mês"
+        value={fmt(grandTotal)}
+        sub={
+          !hideValues && grandTotal > 0
+            ? parts(
+                cardTotal > 0 && `${formatCurrency(cardTotal)} cartões`,
+                recurrentesTotal > 0 && `${formatCurrency(recurrentesTotal)} recorrentes`
+              )
+            : undefined
+        }
+      />
+
+      <Stat
+        label="Cartões"
+        value={fmt(cardTotal)}
+        sub={
+          cardStatus.total > 0
+            ? parts(
+                cardStatus.paid > 0 && `${cardStatus.paid} paga${cardStatus.paid > 1 ? 's' : ''}`,
+                cardStatus.pending > 0 &&
+                  `${cardStatus.pending} pendente${cardStatus.pending > 1 ? 's' : ''}`
+              )
+            : undefined
+        }
+      >
         {cardStatus.total > 0 && (
-          <>
-            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-1 rounded-full bg-green-500 transition-all"
-                style={{ width: `${paidPct}%` }}
-              />
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {cardStatus.paid > 0 &&
-                `${cardStatus.paid} paga${cardStatus.paid > 1 ? "s" : ""}`}
-              {cardStatus.paid > 0 && cardStatus.pending > 0 && " · "}
-              {cardStatus.pending > 0 &&
-                `${cardStatus.pending} pendente${cardStatus.pending > 1 ? "s" : ""}`}
-            </p>
-          </>
+          // How much of the month's card load is already settled. A meter,
+          // not a chart: two colours, no labels, the number is above it.
+          <div
+            className="mt-2 h-1 w-full overflow-hidden rounded-full bg-fill-2"
+            role="progressbar"
+            aria-valuenow={Math.round(paidPct)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Faturas pagas no mês"
+          >
+            <div
+              className="h-full rounded-full bg-success transition-[width] duration-500 ease-spring"
+              style={{ width: `${paidPct}%` }}
+            />
+          </div>
         )}
-      </div>
-      <div className="flex flex-col justify-between rounded-xl border border-border bg-card px-4 py-3">
-        <div>
-          <p className="text-xs text-muted-foreground">
-            Recorrentes + Assinaturas
-          </p>
-          <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
-            {fmt(recurrentesComAssinaturas)}
-          </p>
-        </div>
-        {!hideValues &&
-          (recurrentesTotal > 0 || subscriptionOnCardTotal > 0) && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-              {recurrentesTotal > 0 &&
-                `${formatCurrency(recurrentesTotal)} débito`}
-              {recurrentesTotal > 0 && subscriptionOnCardTotal > 0 && " · "}
-              {subscriptionOnCardTotal > 0 &&
-                `${formatCurrency(subscriptionOnCardTotal)} no cartão`}
-            </p>
-          )}
-      </div>
-    </div>
-  );
+      </Stat>
+
+      <Stat
+        label="Recorrentes e assinaturas"
+        value={fmt(recurrentesComAssinaturas)}
+        sub={
+          !hideValues && (recurrentesTotal > 0 || subscriptionOnCardTotal > 0)
+            ? parts(
+                recurrentesTotal > 0 && `${formatCurrency(recurrentesTotal)} débito`,
+                subscriptionOnCardTotal > 0 &&
+                  `${formatCurrency(subscriptionOnCardTotal)} no cartão`
+              )
+            : undefined
+        }
+      />
+    </StatRow>
+  )
 }
 
 // ── TransactionsPage ──────────────────────────────────────────────────────────
 
 export function TransactionsPage() {
-  const { hideValues } = useHideValuesStore();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const { selectedMonth } = useFiltersStore();
-  const { data: installments = [], isLoading } =
-    useInstallmentsByMonth(selectedMonth);
-  const { data: invoices = [] } = useInvoicesQuery();
+  const { hideValues } = useHideValuesStore()
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const { selectedMonth } = useFiltersStore()
+  const { data: installments = [], isLoading } = useInstallmentsByMonth(selectedMonth)
+  const { data: invoices = [] } = useInvoicesQuery()
 
   // Cartões: tudo que tem card_id (credit_card + subscription no cartão)
   const cardItems = useMemo(
     () => installments.filter((i) => !!i.transaction.card_id),
-    [installments],
-  );
+    [installments]
+  )
 
   // Recorrentes/Débitos: cobrança mensal fora do cartão (boleto, débito, PIX).
   // Inclui assinaturas sem cartão, que antes não entravam em nenhuma seção.
@@ -130,148 +132,133 @@ export function TransactionsPage() {
       installments
         .filter(
           (i) =>
-            (i.transaction.type === "recurring" ||
-              i.transaction.type === "subscription") &&
-            !i.transaction.card_id,
+            (i.transaction.type === 'recurring' || i.transaction.type === 'subscription') &&
+            !i.transaction.card_id
         )
         .sort((a, b) => b.amount - a.amount),
-    [installments],
-  );
+    [installments]
+  )
 
   // Avulsos: credit_card sem cartão
   const avulsosItems = useMemo(
     () =>
       installments
-        .filter(
-          (i) => i.transaction.type === "credit_card" && !i.transaction.card_id,
-        )
+        .filter((i) => i.transaction.type === 'credit_card' && !i.transaction.card_id)
         .sort((a, b) => b.amount - a.amount),
-    [installments],
-  );
+    [installments]
+  )
 
   const monthInvoices = useMemo(
     () => invoices.filter((inv) => inv.month === selectedMonth),
-    [invoices, selectedMonth],
-  );
+    [invoices, selectedMonth]
+  )
 
-  // Hybrid card total: invoice.amount when registered for a card, tracked items when not
+  // Hybrid card total: invoice.amount when registered for a card, tracked
+  // items when not.
   const cardTotal = useMemo(() => {
-    const invoiceByCard = new Map(
-      monthInvoices.map((inv) => [inv.card_id, inv]),
-    );
+    const invoiceByCard = new Map(monthInvoices.map((inv) => [inv.card_id, inv]))
     const cardIds = [
       ...new Set(
-        cardItems
-          .map((i) => i.transaction.card_id)
-          .filter((id): id is string => !!id),
+        cardItems.map((i) => i.transaction.card_id).filter((id): id is string => !!id)
       ),
-    ];
-    const counted = new Set<string>();
-    let total = 0;
+    ]
+    const counted = new Set<string>()
+    let total = 0
     for (const cardId of cardIds) {
-      const inv = invoiceByCard.get(cardId);
+      const inv = invoiceByCard.get(cardId)
       total += inv
         ? inv.amount
         : cardItems
             .filter((i) => i.transaction.card_id === cardId)
-            .reduce((s, i) => s + i.amount, 0);
-      counted.add(cardId);
+            .reduce((s, i) => s + i.amount, 0)
+      counted.add(cardId)
     }
     // invoices for cards without tracked items
     for (const inv of monthInvoices) {
-      if (!counted.has(inv.card_id)) total += inv.amount;
+      if (!counted.has(inv.card_id)) total += inv.amount
     }
-    return total;
-  }, [cardItems, monthInvoices]);
+    return total
+  }, [cardItems, monthInvoices])
 
   const recurrentesTotal = useMemo(
     () => recurrentesItems.reduce((sum, i) => sum + i.amount, 0),
-    [recurrentesItems],
-  );
+    [recurrentesItems]
+  )
+
   const subscriptionItems = useMemo(
     () =>
       installments
-        .filter((i) => i.transaction.type === "subscription")
+        .filter((i) => i.transaction.type === 'subscription')
         .sort((a, b) => b.amount - a.amount),
-    [installments],
-  );
+    [installments]
+  )
 
-  // Subscription breakdown for pill 3: amounts from tracked subscription installments on cards
-  // (approximate — superseded by invoice when one is registered)
+  // Subscription breakdown: amounts from tracked subscription installments on
+  // cards (approximate — superseded by invoice when one is registered).
   const subscriptionOnCardTotal = useMemo(
     () =>
       cardItems
-        .filter((i) => i.transaction.type === "subscription")
+        .filter((i) => i.transaction.type === 'subscription')
         .reduce((sum, i) => sum + i.amount, 0),
-    [cardItems],
-  );
+    [cardItems]
+  )
 
-  // Grand total: invoices supersede tracked card items; non-card items counted directly
+  // Grand total: invoices supersede tracked card items; non-card items
+  // counted directly.
   const grandTotal = useMemo(
     () => computeHybridTotal(installments, monthInvoices, selectedMonth),
-    [installments, monthInvoices, selectedMonth],
-  );
+    [installments, monthInvoices, selectedMonth]
+  )
 
   const cardStatus = useMemo(() => {
-    const invoiceByCard = new Map(
-      monthInvoices.map((inv) => [inv.card_id, inv]),
-    );
+    const invoiceByCard = new Map(monthInvoices.map((inv) => [inv.card_id, inv]))
     const cardIds = [
       ...new Set([
-        ...cardItems
-          .map((i) => i.transaction.card_id)
-          .filter((id): id is string => !!id),
+        ...cardItems.map((i) => i.transaction.card_id).filter((id): id is string => !!id),
         ...monthInvoices.map((inv) => inv.card_id),
       ]),
-    ];
+    ]
     let paid = 0,
-      pending = 0;
+      pending = 0
     for (const cardId of cardIds) {
-      const invoice = invoiceByCard.get(cardId);
-      const items = cardItems.filter((i) => i.transaction.card_id === cardId);
-      const isPaid = invoice
-        ? invoice.paid
-        : items.length > 0 && items.every((i) => i.paid);
-      if (isPaid) paid++;
-      else pending++;
+      const invoice = invoiceByCard.get(cardId)
+      const items = cardItems.filter((i) => i.transaction.card_id === cardId)
+      const isPaid = invoice ? invoice.paid : items.length > 0 && items.every((i) => i.paid)
+      if (isPaid) paid++
+      else pending++
     }
-    return { paid, pending, total: paid + pending };
-  }, [cardItems, monthInvoices]);
+    return { paid, pending, total: paid + pending }
+  }, [cardItems, monthInvoices])
 
   // A month can legitimately hold nothing but a manually registered invoice;
   // counting only installments made the page claim it was empty while the
   // Cartões section rendered that very invoice right below the message.
-  const hasItems = installments.length > 0 || monthInvoices.length > 0;
+  const hasItems = installments.length > 0 || monthInvoices.length > 0
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-semibold text-foreground">Lançamentos</h2>
+    <Page
+      title="Lançamentos"
+      actions={
+        <>
           <MonthSelector />
-        </div>
-        <Button onClick={() => setDialogOpen(true)} className="gap-1">
-          <PlusIcon className="h-4 w-4" /> Novo Lançamento
-        </Button>
-      </div>
-
-      {/* Loading skeleton */}
+          <Button onClick={() => setDialogOpen(true)}>
+            <PlusIcon className="h-4 w-4" />
+            Novo
+          </Button>
+        </>
+      }
+    >
       {isLoading && (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-2">
           {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-lg border border-border bg-card px-4 py-3"
-            >
-              <div className="mb-2 h-4 w-48 rounded bg-muted" />
-              <div className="h-3 w-32 rounded bg-muted" />
+            <div key={i} className="animate-pulse rounded-2xl bg-card px-4 py-4 shadow-card">
+              <div className="mb-2 h-4 w-48 rounded bg-fill-2" />
+              <div className="h-3 w-32 rounded bg-fill" />
             </div>
           ))}
         </div>
       )}
 
-      {/* Summary */}
       {!isLoading && hasItems && (
         <SummaryRow
           grandTotal={grandTotal}
@@ -283,15 +270,21 @@ export function TransactionsPage() {
         />
       )}
 
-      {/* Empty state */}
       {!isLoading && !hasItems && (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          Nenhum lançamento encontrado para este período.
-        </div>
+        <EmptyState
+          icon={<ListBulletIcon />}
+          title="Nenhum lançamento neste mês"
+          message="Registre uma compra, uma recorrência ou uma assinatura para começar a acompanhar o mês."
+          action={
+            <Button onClick={() => setDialogOpen(true)}>
+              <PlusIcon className="h-4 w-4" />
+              Novo lançamento
+            </Button>
+          }
+        />
       )}
 
-      {/* Sections */}
-      {!isLoading && (
+      {!isLoading && hasItems && (
         <>
           <CardSection month={selectedMonth} cardItems={cardItems} />
           <RecurrentesSection items={recurrentesItems} />
@@ -301,6 +294,6 @@ export function TransactionsPage() {
       )}
 
       <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} />
-    </div>
-  );
+    </Page>
+  )
 }
