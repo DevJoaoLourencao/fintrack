@@ -41,7 +41,7 @@ src/hooks/        — React Query wrappers around services; mutations with toast
 src/stores/       — Zustand stores (auth, theme, filters, nav, hideValues, toast)
 src/lib/          — pure utilities (dateUtils, installmentUtils, invoiceUtils, assetUtils,
                     vehicleUtils, financingUtils, precoTetoUtils, supabase client)
-src/components/   — ui/ (primitives) and features/<domain>/ (feature dialogs/panels)
+src/components/   — ui/ (the design system) and features/<domain>/ (feature dialogs/panels)
 src/pages/        — one component per route, composes feature components
 supabase/migrations/ — SQL migrations applied in order
 ```
@@ -182,13 +182,66 @@ it reads. `paidAfterTailStart` is the same check client-side, so
 letting the user hit a database error. These three functions take their user
 from `auth.uid()`, not from an argument.
 
-**Dialog state:** seed form state from props with `useState` inside a component that is mounted only while the dialog is open (`{open && <Dialog …/>}`, or state living inside `Dialog.Content`). Do not resync with an effect — `react-hooks/set-state-in-effect` is error-level, and that pattern silently shows stale values when the data arrives after mount.
+**Dialog state:** seed form state from props with `useState` inside a component that is mounted only while the dialog is open (`{open && <Sheet …/>}`, or state living inside the sheet's body, which Radix unmounts on close). Do not resync with an effect — `react-hooks/set-state-in-effect` is error-level, and that pattern silently shows stale values when the data arrives after mount.
 
 **Both nav and hideValues stores** use a custom `userStorage` that keys localStorage by `userId`, so preferences are isolated per account and rehydrated via `useEffect` in `Layout` on user change.
 
 **RLS:** Every Supabase table has Row Level Security with `user_id = auth.uid()`. Service methods pass `userId` explicitly but RLS is the authoritative guard — except the three financing RPCs above, which read `auth.uid()` inside the transaction so a caller cannot name someone else.
 
 **Supabase joins:** Services use PostgREST embedded selects (`transaction:transactions!inner(*, category:categories!inner(*), card:cards(*))`) to fetch related data in one query, then reshape into domain types in the hook.
+
+## Design system
+
+The UI follows Apple's HIG. `src/components/ui/` is the whole vocabulary and
+**features must not reinvent it** — a hand-rolled dialog, input or chip is the
+thing this layer exists to prevent, and there were twenty-one of each before it.
+
+**Tokens, not colours.** `index.css` defines the semantic layer and
+`tailwind.config.js` exposes it. Nothing in `src/` may name a Tailwind palette
+colour (`text-red-500`, `bg-green-100`): use `danger`, `success`, `warning`,
+`primary`. Surfaces are `background` (the page), `card` (a grouped island),
+`elevated` (a sheet or popover) and `material` (translucent chrome, which needs
+`backdrop-blur-material` to mean anything). Text runs down the label ladder —
+`foreground`, `label-2`, `label-3`, `label-4` — and `fill`/`fill-2`/`fill-3`
+are translucent greys that work over any of those surfaces, which is why a chip
+or a segmented track never needs a per-context variant. `separator` is the
+hairline and is translucent by design.
+
+**The type scale is Apple's**, remapped onto Tailwind's names, so `text-sm` is
+13px and `text-lg` is 17px — the sizes the HIG specifies, with the negative
+tracking SF is drawn for. Do not add arbitrary sizes.
+
+**The components.** `Page` (large title + toolbar actions) and `EmptyState`;
+`Card`/`Section` (header outside the island, never inside it); `List`/`Row`/
+`RowIcon` — the inset grouped list, whose separator starts at the label and is
+absent on the last row; `Sheet`/`ConfirmSheet`/`SheetActions`; `Form`
+(`FieldGroup`/`Field`/`Input`/`Select`/`Picker`/`Switch`) where the label sits
+*beside* the control and the control is a fill, not a bordered box;
+`SegmentedControl`, whose indicator slides rather than toggling;
+`Stat`/`StatRow`/`HeroStat`; `Badge`/`Count`; `PaidToggle`; `Spinner`;
+`AuthShell`.
+
+**`Button` has four roles** — `filled`, `tinted`, `plain`, `gray` — plus
+`destructive`. No gradients: the press is a scale, not a glow.
+
+**A sheet already offers a way out in its toolbar**, so a form inside one must
+not add a second Cancel at the foot. `SheetActions` renders the confirm full
+width, which is also where the thumb is.
+
+**`StatRow` pads its children to a full row.** A grid of five cells in three
+columns leaves a hole, and the hole shows the separator colour as a solid
+block, because the hairlines are the grid's own 1px gap.
+
+**The sidebar redefines its tokens rather than restyling its children.**
+`.sidebar-surface` overrides `--foreground`, `--separator`, `--fill` and
+`--primary` for the whole subtree, so the rail can be solid verde-garrafa in
+light while its rows keep using the same class names as everywhere else. Anything
+added to the sidebar gets this for free; anything that hardcodes a colour breaks it.
+
+**Chrome is a material.** The toolbar is translucent and only grows its
+hairline once content has scrolled under it, and the page's large title
+collapses into it — which is why `Layout`'s `main` owns the scroll, not the
+window, and pages are padded for a toolbar they scroll beneath.
 
 ## Routes
 
