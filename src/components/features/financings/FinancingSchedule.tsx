@@ -56,11 +56,11 @@ export function FinancingSchedule({
   return (
     <>
       {gapped && (
-        <div className="mt-3 rounded-xl border border-yellow-500/40 bg-yellow-500/5 px-4 py-3">
-          <p className="text-sm font-medium text-yellow-700 dark:text-yellow-400">
+        <div className="mt-3 rounded-xl bg-warning/12 px-4 py-3">
+          <p className="text-sm font-medium text-warning">
             Pagamentos fora de ordem
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-label-2">
             A parcela {unpaid[0]?.number} está em aberto, mas a{' '}
             {paidAhead.length === 1
               ? `${paidAhead[0].number} já foi paga`
@@ -94,7 +94,7 @@ export function FinancingSchedule({
                 <UpdateIcon className="mr-1.5 h-4 w-4" />
                 Atualizar pelo extrato
               </Button>
-          <div className="flex gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+          <div className="flex gap-1 rounded-lg border border-border bg-fill p-0.5">
             {([true, false] as const).map((v) => (
               <button
                 key={String(v)}
@@ -104,7 +104,7 @@ export function FinancingSchedule({
                   'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                   onlyOpen === v
                     ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
+                    : 'text-label-2 hover:text-foreground'
                 )}
               >
                 {v ? 'Em aberto' : 'Todas'}
@@ -121,7 +121,7 @@ export function FinancingSchedule({
               * header stick: 415 rows otherwise scroll their own labels away.
               */}
             <thead className="sticky top-0 z-10 bg-card">
-              <tr className="border-b border-border text-xs text-muted-foreground">
+              <tr className="border-b border-separator text-xs text-label-2">
                 <th className="px-3 py-2 text-left font-medium">Nº</th>
                 <th className="px-3 py-2 text-left font-medium">Vencimento</th>
                 <th className="px-3 py-2 text-right font-medium">Parcela</th>
@@ -134,21 +134,21 @@ export function FinancingSchedule({
                 <th className="px-3 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-separator">
               {visible.map((row) => {
                 const overdue = !row.paid && row.due_date < today
                 return (
                   <tr
                     key={row.id}
-                    className={clsx('transition-colors hover:bg-muted/40', row.paid && 'opacity-60')}
+                    className={clsx('transition-colors hover:bg-fill-2/40', row.paid && 'opacity-60')}
                   >
-                    <td className="px-3 py-2 tabular-nums text-muted-foreground">{row.number}</td>
+                    <td className="px-3 py-2 tabular-nums text-label-2">{row.number}</td>
                     <td className="px-3 py-2">
-                      <span className={clsx('tabular-nums', overdue ? 'font-medium text-red-500' : 'text-foreground')}>
+                      <span className={clsx('tabular-nums', overdue ? 'font-medium text-danger' : 'text-foreground')}>
                         {formatDateShort(row.due_date)}
                       </span>
                       {row.paid && row.paid_at && (
-                        <span className="ml-1.5 text-xs text-green-500">
+                        <span className="ml-1.5 text-xs text-success">
                           pago {formatDateShort(row.paid_at)}
                         </span>
                       )}
@@ -156,18 +156,18 @@ export function FinancingSchedule({
                     <td className="px-3 py-2 text-right font-medium tabular-nums text-foreground">
                       {money(row.paid ? paidValue(row) : installmentTotal(row, charges))}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="px-3 py-2 text-right tabular-nums text-label-2">
                       {money(row.interest)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="px-3 py-2 text-right tabular-nums text-label-2">
                       {money(row.principal)}
                     </td>
                     {charges > 0 && (
-                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                      <td className="px-3 py-2 text-right tabular-nums text-label-2">
                         {money(charges)}
                       </td>
                     )}
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    <td className="px-3 py-2 text-right tabular-nums text-label-2">
                       {money(row.balance_after)}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -176,7 +176,7 @@ export function FinancingSchedule({
                           type="button"
                           onClick={() => unpay.mutate(row)}
                           disabled={unpay.isPending}
-                          className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                          className="rounded-md px-2 py-1 text-xs text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground disabled:opacity-50"
                         >
                           Desfazer
                         </button>
@@ -201,7 +201,7 @@ export function FinancingSchedule({
           <button
             type="button"
             onClick={() => setLimit((l) => l + PAGE)}
-            className="mt-2 w-full rounded-lg border border-border py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="mt-2 w-full rounded-lg border border-border py-2 text-xs font-medium text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground"
           >
             Mostrar mais ({totalVisible - limit} restantes)
           </button>
@@ -212,16 +212,16 @@ export function FinancingSchedule({
           reformaram este parcelamento, não o estado dele hoje. Ficavam
           acima da tabela, entre você e a parcela que veio pagar. */}
       {(financing.amortizations.length > 0 || financing.balanceUpdates.length > 0) && (
-        <div className="mt-6 space-y-5 border-t border-border pt-5">
+        <div className="mt-6 space-y-5 border-t border-separator pt-5">
       {/* Amortisation history */}
       {financing.amortizations.length > 0 && (
         <div>
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
             <h3 className="text-sm font-semibold text-foreground">Amortizações</h3>
             {economia.interestSaved > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-label-2">
                 {money(economia.amount)} amortizados ·{' '}
-                <span className="font-bold text-green-600 dark:text-green-400">
+                <span className="font-bold text-success">
                   {money(economia.interestSaved)}
                 </span>{' '}
                 de juros evitados (estimativa)
@@ -230,7 +230,7 @@ export function FinancingSchedule({
               </p>
             )}
           </div>
-          <div className="divide-y divide-border rounded-xl border border-border">
+          <div className="divide-y divide-separator rounded-xl border border-border">
             {financing.amortizations.map((a) => (
               <div key={a.id} className="flex items-center gap-3 px-4 py-2.5">
                 <div className="min-w-0 flex-1">
@@ -240,15 +240,15 @@ export function FinancingSchedule({
                       {AMORTIZATION_EFFECT_LABELS[a.effect]}
                     </span>
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-label-2">
                     {formatDateShort(a.applied_at)} · a partir da parcela {a.from_number}
                     {a.months_saved ? ` · ${a.months_saved} parcelas a menos` : ''}
                     {a.notes ? ` · ${a.notes}` : ''}
                   </p>
                   {a.interest_saved != null && a.interest_saved > 0 && (
-                    <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                    <p className="text-xs font-medium text-success">
                       {money(a.interest_saved)} de juros evitados
-                      <span className="font-normal text-muted-foreground"> · estimativa</span>
+                      <span className="font-normal text-label-2"> · estimativa</span>
                     </p>
                   )}
                 </div>
@@ -262,16 +262,16 @@ export function FinancingSchedule({
           <h3 className="mb-2 text-sm font-semibold text-foreground">
             Atualizações pelo extrato
           </h3>
-          <div className="divide-y divide-border rounded-xl border border-border">
+          <div className="divide-y divide-separator rounded-xl border border-border">
             {financing.balanceUpdates.map((u) => (
               <div key={u.id} className="px-4 py-2.5">
                 <p className="text-sm font-medium text-foreground">
                   Saldo {money(u.balance)}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  <span className="ml-2 text-xs font-normal text-label-2">
                     em {u.term_months} {u.term_months === 1 ? 'parcela' : 'parcelas'}
                   </span>
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-label-2">
                   {formatDateShort(u.applied_at)} · projeção era {money(u.previous)}
                   {u.notes ? ` · ${u.notes}` : ''}
                 </p>

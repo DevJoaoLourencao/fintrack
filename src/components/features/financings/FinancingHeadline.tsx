@@ -40,28 +40,28 @@ export function FinancingHeadline({
         {/* The next installment, as the thing you act on. */}
         <div
           className={clsx(
-            'flex flex-col justify-between gap-4 rounded-2xl border bg-card p-5 shadow-card-md sm:flex-row sm:items-center',
-            overdue ? 'border-red-500/40' : 'border-border/50',
+            'flex flex-col justify-between gap-4 rounded-2xl border bg-card p-5 shadow-raised sm:flex-row sm:items-center',
+            overdue ? 'border-danger/40' : 'border-separator',
           )}
         >
           {next ? (
             <>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-label-2">
                   {/* Denominador é o tamanho real do parcelamento, não o prazo
                       contratado: amortizações encurtam o schedule, e comparar
                       a posição numa coisa contra o total da outra fazia "3 de
                       420" conviver com "410 em aberto" sem fechar. */}
                   Parcela {next.number} de {summary.totalRows}
                   {' · '}
-                  <span className={clsx(overdue && 'font-medium text-red-500')}>
+                  <span className={clsx(overdue && 'font-medium text-danger')}>
                     {overdue ? 'venceu' : 'vence'} {formatDate(next.due_date)}
                   </span>
                 </p>
                 <p className="mt-1 text-3xl font-bold tabular-nums text-foreground">
                   {money(summary.nextDueTotal)}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-label-2">
                   juros {money(next.interest)} · amortização {money(next.principal)}
                   {charges > 0 && <> · encargos {money(charges)}</>}
                 </p>
@@ -73,9 +73,9 @@ export function FinancingHeadline({
             </>
           ) : (
             <div>
-              <p className="text-xs text-muted-foreground">Nada em aberto</p>
-              <p className="mt-1 text-2xl font-bold text-green-500">Quitado</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="text-xs text-label-2">Nada em aberto</p>
+              <p className="mt-1 text-2xl font-bold text-success">Quitado</p>
+              <p className="mt-1 text-xs text-label-2">
                 As {summary.totalRows} parcelas foram pagas.
               </p>
             </div>
@@ -102,7 +102,7 @@ export function FinancingHeadline({
       </div>
 
       <div>
-        <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+        <div className="mb-1 flex items-center justify-between text-xs text-label-2">
           <span>
             {summary.paidCount} de {summary.totalRows} parcelas pagas
             {shortened && (
@@ -112,8 +112,8 @@ export function FinancingHeadline({
                   className={clsx(
                     'ml-1 font-medium',
                     summary.totalRows < financing.total_installments
-                      ? 'text-green-500'
-                      : 'text-muted-foreground',
+                      ? 'text-success'
+                      : 'text-label-2',
                   )}
                 >
                   ({summary.totalRows > financing.total_installments ? '+' : ''}
@@ -122,7 +122,7 @@ export function FinancingHeadline({
               </span>
             )}
             {summary.overdueCount > 0 && (
-              <span className="ml-2 font-medium text-red-500">
+              <span className="ml-2 font-medium text-danger">
                 {summary.overdueCount} em atraso
               </span>
             )}

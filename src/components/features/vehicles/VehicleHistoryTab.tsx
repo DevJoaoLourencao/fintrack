@@ -35,41 +35,41 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
   return (
     <div className="space-y-4">
       <div className="relative max-w-xs">
-        <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-label-2" />
         <input
           type="text"
           placeholder="Buscar veículo..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-lg border border-border bg-background pl-8 pr-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full rounded-lg bg-fill pl-8 pr-3 py-1.5 text-sm text-foreground placeholder:text-label-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
         />
       </div>
 
       {isLoading && (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-16 rounded-lg border border-border bg-card animate-pulse" />
+            <div key={i} className="h-16 rounded-xl bg-card shadow-card animate-pulse" />
           ))}
         </div>
       )}
 
       {!isLoading && filtered.length > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-label-2">
           {filtered.length} {filtered.length === 1 ? 'venda concluída' : 'vendas concluídas'} ·{' '}
-          <span className={clsx('font-medium', totalProfit >= 0 ? 'text-green-500' : 'text-red-500')}>
+          <span className={clsx('font-medium', totalProfit >= 0 ? 'text-success' : 'text-danger')}>
             {hideValues ? HIDDEN_VALUE : `${totalProfit >= 0 ? '+' : ''}${formatCurrency(totalProfit)}`} de lucro
           </span>
         </p>
       )}
 
       {!isLoading && filtered.length === 0 && (
-        <div className="py-12 text-center text-sm text-muted-foreground">
+        <div className="py-12 text-center text-sm text-label-2">
           {search ? 'Nenhuma venda encontrada.' : 'Nenhuma venda concluída ainda.'}
         </div>
       )}
 
       {!isLoading && filtered.length > 0 && (
-        <div className="rounded-xl border border-border bg-card divide-y divide-border">
+        <div className="rounded-2xl bg-card shadow-card divide-y divide-separator">
           {filtered.map((sale) => {
             const profit = saleProfit(sale)
             const isProfit = profit >= 0
@@ -78,7 +78,7 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
               <div key={sale.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">{sale.vehicle.name}</p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-label-2">
                     <span>Pago {maskMoney(sale.vehicle.purchase_price, hideValues)}</span>
                     <span>→</span>
                     <span>Recebido {maskMoney(sale.total_sale_price, hideValues)}</span>
@@ -92,7 +92,7 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
 
                 <span className={clsx(
                   'flex-shrink-0 text-sm font-semibold tabular-nums',
-                  isProfit ? 'text-green-500' : 'text-red-500'
+                  isProfit ? 'text-success' : 'text-danger'
                 )}>
                   {hideValues ? HIDDEN_VALUE : `${isProfit ? '+' : ''}${formatCurrency(profit)}`}
                 </span>
@@ -101,7 +101,7 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
                   <DropdownMenu.Trigger asChild>
                     <button
                       type="button"
-                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                       aria-label="Opções"
                     >
                       <DotsHorizontalIcon className="h-4 w-4" />
@@ -111,19 +111,19 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
                     <DropdownMenu.Content
                       align="end"
                       sideOffset={4}
-                      className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
+                      className="z-[60] min-w-[180px] rounded-xl bg-material p-1 shadow-popover ring-1 ring-separator backdrop-blur-material data-[state=open]:animate-fade-in"
                     >
                       <DropdownMenu.Item
                         onSelect={() => setEditSale(sale)}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
                       >
-                        <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                        <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                         Editar
                       </DropdownMenu.Item>
                       <DropdownMenu.Separator className="my-1 h-px bg-border" />
                       <DropdownMenu.Item
                         onSelect={() => setConfirmDelete(sale)}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-500/10 focus:bg-red-500/10"
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
                         Excluir
@@ -135,20 +135,20 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
             )
           })}
 
-          <div className="grid grid-cols-3 divide-x divide-border px-4 py-3">
+          <div className="grid grid-cols-3 divide-x divide-separator px-4 py-3">
             <div className="pr-4">
-              <p className="text-xs text-muted-foreground">Investido</p>
+              <p className="text-xs text-label-2">Investido</p>
               <p className="text-sm font-semibold tabular-nums text-foreground">{maskMoney(totalBought, hideValues)}</p>
             </div>
             <div className="px-4">
-              <p className="text-xs text-muted-foreground">Recebido</p>
+              <p className="text-xs text-label-2">Recebido</p>
               <p className="text-sm font-semibold tabular-nums text-foreground">{maskMoney(totalSold, hideValues)}</p>
             </div>
             <div className="pl-4">
-              <p className="text-xs text-muted-foreground">Lucro total</p>
+              <p className="text-xs text-label-2">Lucro total</p>
               <p className={clsx(
                 'text-sm font-semibold tabular-nums',
-                totalProfit >= 0 ? 'text-green-500' : 'text-red-500'
+                totalProfit >= 0 ? 'text-success' : 'text-danger'
               )}>
                 {hideValues ? HIDDEN_VALUE : `${totalProfit >= 0 ? '+' : ''}${formatCurrency(totalProfit)}`}
               </p>

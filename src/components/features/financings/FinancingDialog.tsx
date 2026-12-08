@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import * as Dialog from '@radix-ui/react-dialog'
 import { clsx } from 'clsx'
 import { CheckIcon, ChevronLeftIcon, HomeIcon, LayersIcon, CubeIcon } from '@radix-ui/react-icons'
 import type { Financing, FinancingItem, FinancingKind, FinancingSystem } from '@/domain'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useAddFinancing, useUpdateFinancing } from '@/hooks/useFinancings'
@@ -50,15 +50,15 @@ const KIND_ICONS = { imovel: HomeIcon, veiculo: LayersIcon, outro: CubeIcon } as
 
 function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+    'mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground',
+    'placeholder:text-label-2 focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
   )
 }
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null
-  return <p className="mt-1 text-xs text-red-500">{message}</p>
+  return <p className="mt-1.5 text-sm text-danger">{message}</p>
 }
 
 /** Empty inputs come back as '' or NaN; neither belongs in the stored ficha. */
@@ -82,7 +82,7 @@ function Steps({ current, onBack }: { current: number; onBack: () => void }) {
         <button
           type="button"
           onClick={onBack}
-          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground"
           aria-label="Voltar"
         >
           <ChevronLeftIcon className="h-4 w-4" />
@@ -96,7 +96,7 @@ function Steps({ current, onBack }: { current: number; onBack: () => void }) {
                 'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition-colors',
                 i < current ? 'bg-primary text-white'
                   : i === current ? 'bg-primary/15 text-primary ring-2 ring-primary/30'
-                  : 'bg-muted text-muted-foreground'
+                  : 'bg-muted text-label-2'
               )}
             >
               {i < current ? <CheckIcon className="h-3 w-3" /> : i + 1}
@@ -104,7 +104,7 @@ function Steps({ current, onBack }: { current: number; onBack: () => void }) {
             <span
               className={clsx(
                 'hidden text-xs sm:block',
-                i === current ? 'font-medium text-foreground' : 'text-muted-foreground'
+                i === current ? 'font-medium text-foreground' : 'text-label-2'
               )}
             >
               {label}
@@ -239,19 +239,19 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
 
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[92vh] w-[96vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            {isEditing ? 'Editar Financiamento' : 'Cadastrar Financiamento'}
-          </Dialog.Title>
-          <Dialog.Description className="mb-4 text-xs text-muted-foreground">
-            {step === 0 && 'O que foi financiado e com quem.'}
-            {step === 1 && 'A ficha do bem. Pode deixar em branco e preencher depois.'}
-            {step === 2 && (isEditing ? 'Encargos e observações.' : 'Os termos do contrato.')}
-          </Dialog.Description>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? 'Editar Financiamento' : 'Cadastrar Financiamento'}
+      description={
+        <>
+          {step === 0 && 'O que foi financiado e com quem.'}
+          {step === 1 && 'A ficha do bem. Pode deixar em branco e preencher depois.'}
+          {step === 2 && (isEditing ? 'Encargos e observações.' : 'Os termos do contrato.')}
+        </>
+      }
+      size="lg"
+    >
           <Steps current={step} onBack={() => setStep((s) => Math.max(0, s - 1))} />
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -280,14 +280,14 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                               'flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-colors',
                               active
                                 ? 'border-primary bg-primary/10'
-                                : 'border-border bg-background hover:bg-muted'
+                                : 'border-border bg-background hover:bg-fill-2'
                             )}
                           >
-                            <Icon className={clsx('h-5 w-5', active ? 'text-primary' : 'text-muted-foreground')} />
+                            <Icon className={clsx('h-5 w-5', active ? 'text-primary' : 'text-label-2')} />
                             <span className={clsx('text-xs font-medium', active ? 'text-primary' : 'text-foreground')}>
                               {label}
                             </span>
-                            <span className="text-[10px] leading-tight text-muted-foreground">{hint}</span>
+                            <span className="text-[10px] leading-tight text-label-2">{hint}</span>
                           </button>
                         )
                       })}
@@ -296,7 +296,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                 />
 
                 <div>
-                  <label className="text-sm text-muted-foreground">Descrição</label>
+                  <label className="text-sm font-medium text-label-2">Descrição</label>
                   <input
                     className={inputClass(!!errors.description)}
                     placeholder={kind === 'veiculo' ? 'Ex: Civic 2020' : 'Ex: Apartamento 607'}
@@ -306,7 +306,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                 </div>
 
                 <div>
-                  <label className="text-sm text-muted-foreground">Banco / credor (opcional)</label>
+                  <label className="text-sm font-medium text-label-2">Banco / credor (opcional)</label>
                   <input className={inputClass()} placeholder="Ex: Caixa, Itaú..." {...register('lender')} />
                 </div>
               </>
@@ -317,7 +317,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
               <div className="grid grid-cols-2 gap-3">
                 {ITEM_FIELDS[kind as FinancingKind].map((f) => (
                   <div key={f.key} className={f.wide ? 'col-span-2' : undefined}>
-                    <label className="text-sm text-muted-foreground">{f.label}</label>
+                    <label className="text-sm font-medium text-label-2">{f.label}</label>
                     <input
                       type={f.type === 'number' ? 'number' : 'text'}
                       step={f.type === 'number' ? 'any' : undefined}
@@ -338,7 +338,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                 {!isEditing && (
                   <>
                     <div>
-                      <label className="text-sm text-muted-foreground">Sistema de amortização</label>
+                      <label className="text-sm font-medium text-label-2">Sistema de amortização</label>
                       <Controller
                         name="system"
                         control={control}
@@ -353,7 +353,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                                   'flex-1 rounded-md border px-2 py-2 text-xs font-medium transition-colors',
                                   field.value === sys
                                     ? 'border-primary bg-primary/10 text-primary'
-                                    : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                                    : 'border-border bg-background text-label-2 hover:text-foreground'
                                 )}
                               >
                                 {FINANCING_SYSTEM_LABELS[sys as FinancingSystem]}
@@ -370,7 +370,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                         control={control}
                         render={({ field }) => (
                           <div>
-                            <label className="text-sm text-muted-foreground">Valor financiado</label>
+                            <label className="text-sm font-medium text-label-2">Valor financiado</label>
                             <CurrencyInput
                               value={field.value}
                               onChange={field.onChange}
@@ -385,7 +385,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-sm text-muted-foreground">Juros</label>
+                        <label className="text-sm font-medium text-label-2">Juros</label>
                         <input
                           type="number"
                           step="0.0001"
@@ -397,7 +397,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                         <FieldError message={errors.rate?.message} />
                       </div>
                       <div>
-                        <label className="text-sm text-muted-foreground">Parcelas</label>
+                        <label className="text-sm font-medium text-label-2">Parcelas</label>
                         <input
                           type="number"
                           min="1"
@@ -419,7 +419,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                         name="rate_unit"
                         control={control}
                         render={({ field }) => (
-                          <div className="flex gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+                          <div className="flex gap-1 rounded-lg border border-border bg-fill p-0.5">
                             {(['aa_nominal', 'aa_efetiva', 'am'] as const).map((unit) => (
                               <button
                                 key={unit}
@@ -429,7 +429,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                                   'flex-1 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors',
                                   field.value === (unit as RateUnit)
                                     ? 'bg-card text-foreground shadow-sm'
-                                    : 'text-muted-foreground hover:text-foreground'
+                                    : 'text-label-2 hover:text-foreground'
                                 )}
                               >
                                 {RATE_UNIT_LABELS[unit]}
@@ -439,7 +439,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                         )}
                       />
                       {monthlyRate > 0 && (
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 text-xs text-label-2">
                           Equivale a{' '}
                           <span className="font-medium text-foreground">
                             {monthlyRate.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}% ao mês
@@ -454,7 +454,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                     </div>
 
                     <div>
-                      <label className="text-sm text-muted-foreground">Primeiro vencimento</label>
+                      <label className="text-sm font-medium text-label-2">Primeiro vencimento</label>
                       <input
                         type="date"
                         className={inputClass(!!errors.first_due_date)}
@@ -464,8 +464,8 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                     </div>
 
                     {barelyAmortizes && (
-                      <div className="rounded-xl border border-amber-400/50 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-950/20">
-                        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                      <div className="rounded-xl bg-warning/12 px-4 py-3">
+                        <p className="text-xs font-medium text-warning">
                           Quase toda a parcela são juros e o saldo devedor mal cai. Confira a
                           unidade da taxa — uma taxa anual lida como mensal produz exatamente isso.
                         </p>
@@ -473,20 +473,20 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                     )}
 
                     {firstRow && (
-                      <div className="rounded-xl border border-border bg-muted/40 px-4 py-3">
-                        <p className="text-xs text-muted-foreground">
+                      <div className="rounded-xl border border-border bg-fill px-4 py-3">
+                        <p className="text-xs text-label-2">
                           {system === 'price' ? 'Parcela fixa' : 'Primeira parcela'}
                         </p>
                         <p className="text-lg font-bold tabular-nums text-foreground">
                           {formatCurrency(firstRow.amount)}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-label-2">
                           Juros {formatCurrency(firstRow.interest)} · amortização{' '}
                           {formatCurrency(firstRow.principal)}
                           {system === 'sac' && ' · as próximas caem mês a mês'}
                         </p>
                         {charges > 0 && (
-                          <p className="mt-1.5 border-t border-border pt-1.5 text-xs text-muted-foreground">
+                          <p className="mt-1.5 border-t border-separator pt-1.5 text-xs text-label-2">
                             Com seguros e taxas, o débito mensal fica em{' '}
                             <span className="font-bold text-foreground">
                               {formatCurrency(firstRow.amount + charges)}
@@ -506,14 +506,14 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">Entrada (opcional)</label>
+                      <label className="text-sm font-medium text-label-2">Entrada (opcional)</label>
                       <CurrencyInput
                         value={field.value}
                         onChange={field.onChange}
                         hasError={!!errors.down_payment}
                         className="mt-1"
                       />
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-xs text-label-2">
                         O que foi pago no ato, fora do valor financiado. Entra no total
                         desembolsado e no custo final
                         {principal > 0 && field.value > 0 && (
@@ -536,11 +536,11 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">
+                      <label className="text-sm font-medium text-label-2">
                         Seguros e taxas mensais (opcional)
                       </label>
                       <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-xs text-label-2">
                         MIP, DFI e taxa de administração. Entram no valor debitado todo mês, mas não
                         abatem o saldo devedor.
                       </p>
@@ -549,7 +549,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                 />
 
                 {isEditing && (
-                  <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  <p className="rounded-lg border border-border bg-fill px-3 py-2 text-xs text-label-2">
                     Valor, juros, prazo e vencimento geraram as parcelas e não podem ser alterados —
                     inclusive as já pagas dependem deles. Para outros termos, cadastre um novo
                     financiamento.
@@ -557,7 +557,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                 )}
 
                 <div>
-                  <label className="text-sm text-muted-foreground">Observações (opcional)</label>
+                  <label className="text-sm font-medium text-label-2">Observações (opcional)</label>
                   <input
                     className={inputClass()}
                     placeholder="Notas sobre o contrato..."
@@ -567,15 +567,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
               </>
             )}
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button
-                type="button"
-                variant="plain"
-                onClick={() => onOpenChange(false)}
-                disabled={isPending}
-              >
-                Cancelar
-              </Button>
+            <div className="mt-6">
               {/* Sempre type="button".
                   Alternando entre "button" e "submit" na mesma posição, o
                   React reaproveita o nó e troca o atributo durante o clique —
@@ -592,8 +584,6 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }

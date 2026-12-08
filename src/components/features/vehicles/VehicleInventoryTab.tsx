@@ -43,13 +43,13 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {/* Search — grows, wraps alone on very small screens */}
         <div className="relative flex-1 min-w-[160px]">
-          <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-label-2" />
           <input
             type="text"
             placeholder="Buscar veículo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background pl-8 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-lg bg-fill pl-8 pr-3 py-2 text-sm text-foreground placeholder:text-label-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
           />
         </div>
 
@@ -65,7 +65,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                   'px-3 py-2 text-xs font-medium transition-colors',
                   categoryFilter === cat
                     ? 'bg-primary text-primary-foreground'
-                    : 'bg-background text-muted-foreground hover:text-foreground'
+                    : 'bg-background text-label-2 hover:text-foreground'
                 )}
               >
                 {cat === 'all' ? 'Todos' : cat === 'moto' ? 'Motos' : 'Carros'}
@@ -78,7 +78,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-label-2">
         {filtered.length} {filtered.length === 1 ? 'veículo' : 'veículos'} em estoque
         {search && vehicles.length !== filtered.length && ` (de ${vehicles.length})`}
       </p>
@@ -87,21 +87,21 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
       {isLoading && (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 rounded-lg border border-border bg-card animate-pulse" />
+            <div key={i} className="h-20 rounded-xl bg-card shadow-card animate-pulse" />
           ))}
         </div>
       )}
 
       {/* ── Empty ───────────────────────────────────────────────────────────── */}
       {!isLoading && filtered.length === 0 && (
-        <div className="py-12 text-center text-sm text-muted-foreground">
+        <div className="py-12 text-center text-sm text-label-2">
           {search ? 'Nenhum veículo encontrado.' : 'Nenhum veículo em estoque.'}
         </div>
       )}
 
       {/* ── List ────────────────────────────────────────────────────────────── */}
       {!isLoading && filtered.length > 0 && (
-        <div className="rounded-xl border border-border bg-card divide-y divide-border">
+        <div className="rounded-2xl bg-card shadow-card divide-y divide-separator">
           {filtered.map((v) => (
             <div key={v.id} className="px-4 py-3">
 
@@ -115,25 +115,25 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                         'flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
                         v.category === 'moto'
                           ? 'bg-primary/15 text-primary'
-                          : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                          : 'bg-primary/10 text-primary'
                       )}>
                         {v.category === 'moto' ? 'Moto' : 'Carro'}
                       </span>
                     </div>
                     {v.purchase_date && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-label-2">
                         Comprado em {formatDate(v.purchase_date)}
                       </p>
                     )}
                     {v.notes && (
-                      <p className="text-xs text-muted-foreground">{v.notes}</p>
+                      <p className="text-xs text-label-2">{v.notes}</p>
                     )}
                   </div>
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
-                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary active:scale-95"
+                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40 active:scale-95"
                         aria-label="Opções"
                       >
                         <DotsHorizontalIcon className="h-4 w-4" />
@@ -143,19 +143,19 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                       <DropdownMenu.Content
                         align="end"
                         sideOffset={4}
-                        className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
+                        className="z-[60] min-w-[180px] rounded-xl bg-material p-1 shadow-popover ring-1 ring-separator backdrop-blur-material data-[state=open]:animate-fade-in"
                       >
                         <DropdownMenu.Item
                           onSelect={() => setEditVehicle(v)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
                         >
-                          <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                          <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                           Editar
                         </DropdownMenu.Item>
                         <DropdownMenu.Separator className="my-1 h-px bg-border" />
                         <DropdownMenu.Item
                           onSelect={() => setConfirmRemoveId(v.id)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-500/10 focus:bg-red-500/10"
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
                         >
                           <TrashIcon className="h-3.5 w-3.5" />
                           Excluir
@@ -171,7 +171,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                   <button
                     type="button"
                     onClick={() => setSellVehicleId(v.id)}
-                    className="rounded-md bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400 active:scale-95"
+                    className="rounded-md bg-success/10 px-3 py-2 text-xs font-semibold text-success transition-colors hover:bg-success/20 dark:text-success active:scale-95"
                   >
                     Vender
                   </button>
@@ -187,18 +187,18 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                       'flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
                       v.category === 'moto'
                         ? 'bg-primary/15 text-primary'
-                        : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                        : 'bg-primary/10 text-primary'
                     )}>
                       {v.category === 'moto' ? 'Moto' : 'Carro'}
                     </span>
                   </div>
                   {v.purchase_date && (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-label-2">
                       Comprado em {formatDate(v.purchase_date)}
                     </p>
                   )}
                   {v.notes && (
-                    <p className="text-xs text-muted-foreground">{v.notes}</p>
+                    <p className="text-xs text-label-2">{v.notes}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                   <button
                     type="button"
                     onClick={() => setSellVehicleId(v.id)}
-                    className="rounded-md bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400 active:scale-95"
+                    className="rounded-md bg-success/10 px-3 py-2 text-xs font-semibold text-success transition-colors hover:bg-success/20 dark:text-success active:scale-95"
                   >
                     Vender
                   </button>
@@ -216,7 +216,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
-                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary active:scale-95"
+                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40 active:scale-95"
                         aria-label="Opções"
                       >
                         <DotsHorizontalIcon className="h-4 w-4" />
@@ -226,19 +226,19 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                       <DropdownMenu.Content
                         align="end"
                         sideOffset={4}
-                        className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
+                        className="z-[60] min-w-[180px] rounded-xl bg-material p-1 shadow-popover ring-1 ring-separator backdrop-blur-material data-[state=open]:animate-fade-in"
                       >
                         <DropdownMenu.Item
                           onSelect={() => setEditVehicle(v)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
                         >
-                          <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                          <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                           Editar
                         </DropdownMenu.Item>
                         <DropdownMenu.Separator className="my-1 h-px bg-border" />
                         <DropdownMenu.Item
                           onSelect={() => setConfirmRemoveId(v.id)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-500/10 focus:bg-red-500/10"
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
                         >
                           <TrashIcon className="h-3.5 w-3.5" />
                           Excluir

@@ -30,7 +30,7 @@ export function FinancingList({ financings, isLoading }: Props) {
     return (
       <div className="space-y-3">
         {[0, 1].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl border border-border bg-card" />
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-card shadow-card" />
         ))}
       </div>
     )
@@ -38,7 +38,7 @@ export function FinancingList({ financings, isLoading }: Props) {
 
   if (financings.length === 0) {
     return (
-      <div className="py-10 text-center text-sm text-muted-foreground">
+      <div className="py-10 text-center text-sm text-label-2">
         Nenhum financiamento cadastrado ainda.
       </div>
     )
@@ -51,7 +51,7 @@ export function FinancingList({ financings, isLoading }: Props) {
         return (
           <div
             key={f.id}
-            className="rounded-xl border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-card-md"
+            className="rounded-2xl bg-card shadow-card p-4 shadow-card transition-shadow hover:shadow-raised"
           >
             <div className="flex items-start gap-3">
               <Link
@@ -61,17 +61,17 @@ export function FinancingList({ financings, isLoading }: Props) {
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-semibold text-foreground">{f.description}</p>
                   {summary.settled && (
-                    <span className="flex-shrink-0 rounded-full bg-green-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-green-600 dark:text-green-400">
+                    <span className="flex-shrink-0 rounded-full bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">
                       Quitado
                     </span>
                   )}
                   {summary.overdueCount > 0 && (
-                    <span className="flex-shrink-0 rounded-full bg-red-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-500">
+                    <span className="flex-shrink-0 rounded-full bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
                       {summary.overdueCount} em atraso
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                <p className="mt-0.5 truncate text-xs text-label-2">
                   {kindLabel(f.kind)}
                   {f.lender ? ` · ${f.lender}` : ''} · {FINANCING_SYSTEM_LABELS[f.system]} ·{' '}
                   {monthlyToAnnualRate(f.monthly_rate).toLocaleString('pt-BR', {
@@ -80,14 +80,14 @@ export function FinancingList({ financings, isLoading }: Props) {
                   % a.a.
                 </p>
                 {itemSummary(f.kind, f.item) && (
-                  <p className="truncate text-xs text-muted-foreground/80">
+                  <p className="truncate text-xs text-label-2/80">
                     {itemSummary(f.kind, f.item)}
                   </p>
                 )}
               </Link>
 
               <div className="flex-shrink-0 text-right">
-                <p className="text-xs text-muted-foreground">Saldo devedor</p>
+                <p className="text-xs text-label-2">Saldo devedor</p>
                 <p className="text-base font-bold tabular-nums text-foreground">
                   {money(summary.balance)}
                 </p>
@@ -97,7 +97,7 @@ export function FinancingList({ financings, isLoading }: Props) {
                 <DropdownMenu.Trigger asChild>
                   <button
                     type="button"
-                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                     aria-label="Opções"
                   >
                     <DotsHorizontalIcon className="h-4 w-4" />
@@ -107,19 +107,19 @@ export function FinancingList({ financings, isLoading }: Props) {
                   <DropdownMenu.Content
                     align="end"
                     sideOffset={4}
-                    className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
+                    className="z-[60] min-w-[180px] rounded-xl bg-material p-1 shadow-popover ring-1 ring-separator backdrop-blur-material data-[state=open]:animate-fade-in"
                   >
                     <DropdownMenu.Item
                       onSelect={() => setEditing(f)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
                     >
-                      <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                      <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                       Editar
                     </DropdownMenu.Item>
                     <DropdownMenu.Separator className="my-1 h-px bg-border" />
                     <DropdownMenu.Item
                       onSelect={() => setConfirmDelete(f)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-500/10 focus:bg-red-500/10"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />
                       Excluir
@@ -131,7 +131,7 @@ export function FinancingList({ financings, isLoading }: Props) {
 
             {/* Progress */}
             <div className="mt-3">
-              <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between text-xs text-label-2">
                 <span>
                   {summary.paidCount}/{summary.totalRows} parcelas
                   {summary.totalRows !== f.total_installments && ` (contrato: ${f.total_installments})`}
@@ -147,7 +147,7 @@ export function FinancingList({ financings, isLoading }: Props) {
                 <div
                   className={clsx(
                     'h-1.5 rounded-full transition-all',
-                    summary.settled ? 'bg-green-500' : 'bg-primary'
+                    summary.settled ? 'bg-success' : 'bg-primary'
                   )}
                   style={{ width: `${summary.progressPct}%` }}
                 />

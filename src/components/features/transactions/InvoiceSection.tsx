@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { clsx } from 'clsx'
-import * as Dialog from '@radix-ui/react-dialog'
 import { ChevronDownIcon, ChevronUpIcon, ExclamationTriangleIcon, Pencil1Icon } from '@radix-ui/react-icons'
 import type { Card, Invoice, RichInstallment } from '@/domain'
 import { useCardsQuery } from '@/hooks/useCards'
 import { useInvoicesQuery, useUpsertInvoice, useDeleteInvoice, useToggleInvoicePaid } from '@/hooks/useInvoices'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { formatMonthLabel } from '@/lib/dateUtils'
@@ -32,16 +32,16 @@ function CoveredItem({ item, faturaPaid }: CoveredItemProps) {
       'flex items-center gap-3 px-4 py-2 text-sm transition-opacity',
       faturaPaid ? 'opacity-50' : 'opacity-100'
     )}>
-      <span className="text-muted-foreground">└─</span>
-      <span className={clsx('min-w-0 flex-1 truncate', faturaPaid && 'line-through text-muted-foreground')}>
+      <span className="text-label-2">└─</span>
+      <span className={clsx('min-w-0 flex-1 truncate', faturaPaid && 'line-through text-label-2')}>
         {item.transaction.description}
         {isInstallment && (
-          <span className="ml-1 text-xs text-muted-foreground font-normal">
+          <span className="ml-1 text-xs text-label-2 font-normal">
             ({item.number}/{item.transaction.total_installments})
           </span>
         )}
       </span>
-      <span className="flex-shrink-0 text-xs text-muted-foreground">
+      <span className="flex-shrink-0 text-xs text-label-2">
         {TYPE_LABELS[item.transaction.type] ?? item.transaction.type}
       </span>
       <span className="flex-shrink-0 tabular-nums font-medium text-foreground">
@@ -79,22 +79,22 @@ function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDia
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            {existing ? 'Editar Fatura' : 'Registrar Fatura'}
-          </Dialog.Title>
-          <p className="mb-4 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: card.color }} />
-              {card.name} ···· {card.last_four} · {formatMonthLabel(month)}
-            </span>
-          </p>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={existing ? 'Editar Fatura' : 'Registrar Fatura'}
+      description={
+        <>
+          <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: card.color }} />
+          {card.name} ···· {card.last_four} · {formatMonthLabel(month)}
+          </span>
+        </>
+      }
+      size="sm"
+    >
           <div>
-            <label htmlFor="invoice-amount" className="text-sm text-muted-foreground">
+            <label htmlFor="invoice-amount" className="text-sm text-label-2">
               Valor total da fatura
             </label>
             <CurrencyInput
@@ -109,7 +109,7 @@ function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDia
             {existing ? (
               <Button
                 variant="plain"
-                className="text-xs text-red-500 hover:text-red-600"
+                className="text-xs text-danger hover:text-danger"
                 onClick={handleDelete}
                 loading={remove.isPending}
                 disabled={upsert.isPending}
@@ -121,13 +121,6 @@ function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDia
             )}
             <div className="flex gap-2">
               <Button
-                variant="plain"
-                onClick={() => onOpenChange(false)}
-                disabled={upsert.isPending || remove.isPending}
-              >
-                Cancelar
-              </Button>
-              <Button
                 onClick={handleSave}
                 disabled={!isValid}
                 loading={upsert.isPending}
@@ -136,9 +129,7 @@ function InvoiceDialog({ open, onOpenChange, card, month, existing }: InvoiceDia
               </Button>
             </div>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }
 
@@ -186,7 +177,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
   const totalAmount = Array.from(invoiceByCard.values()).reduce((sum, inv) => sum + inv.amount, 0)
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="rounded-2xl bg-card shadow-card">
       {/* Header */}
       <button
         type="button"
@@ -205,15 +196,15 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
           )}
         </div>
         {collapsed ? (
-          <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
+          <ChevronUpIcon className="h-4 w-4 text-label-2" />
         ) : (
-          <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+          <ChevronDownIcon className="h-4 w-4 text-label-2" />
         )}
       </button>
 
       {/* Body */}
       {!collapsed && (
-        <div className="border-t border-border">
+        <div className="border-t border-separator">
           {cards.map((card) => {
             const invoice = invoiceByCard.get(card.id) ?? null
             const coveredItems = cardItems.filter((i) => i.transaction.card_id === card.id)
@@ -222,7 +213,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
             const hasItems = coveredItems.length > 0
 
             return (
-              <div key={card.id} className="border-b border-border last:border-0">
+              <div key={card.id} className="border-b border-separator last:border-0">
                 {/* Card row */}
                 <div className="flex items-center gap-3 px-4 py-3">
                   {/* Paid toggle — only shown when invoice exists */}
@@ -230,8 +221,8 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
                     <button
                       type="button"
                       className={clsx(
-                        'h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary',
-                        isPaid ? 'border-green-500 bg-green-500' : 'border-muted-foreground'
+                        'h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
+                        isPaid ? 'border-success/40 bg-success' : 'border-muted-foreground'
                       )}
                       onClick={() => togglePaid.mutate({ id: invoice.id, paid: !isPaid })}
                       aria-label={isPaid ? 'Marcar como não paga' : 'Marcar como paga'}
@@ -243,9 +234,9 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
                   {/* Card info */}
                   <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: card.color }} />
                   <span className="min-w-0 flex-1 text-sm text-foreground">
-                    {card.name} <span className="text-muted-foreground">···· {card.last_four}</span>
+                    {card.name} <span className="text-label-2">···· {card.last_four}</span>
                     {hasItems && (
-                      <span className="ml-1.5 text-xs text-muted-foreground">
+                      <span className="ml-1.5 text-xs text-label-2">
                         ({coveredItems.length})
                       </span>
                     )}
@@ -257,13 +248,13 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
                       {maskMoney(invoice.amount, hideValues)}
                     </span>
                   ) : (
-                    <span className="text-sm text-muted-foreground">Não registrada</span>
+                    <span className="text-sm text-label-2">Não registrada</span>
                   )}
 
                   {/* Edit button */}
                   <button
                     type="button"
-                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                     onClick={() => setDialogCard({ card, existing: invoice })}
                     aria-label={invoice ? 'Editar fatura' : 'Registrar fatura'}
                   >
@@ -274,7 +265,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
                   {hasItems && (
                     <button
                       type="button"
-                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                       onClick={() => toggleCard(card.id)}
                       aria-label={isExpanded ? 'Recolher' : 'Expandir'}
                     >
@@ -300,7 +291,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
 
           {/* Total */}
           {totalAmount > 0 && (
-            <div className="flex items-center justify-between border-t border-border px-4 py-3">
+            <div className="flex items-center justify-between border-t border-separator px-4 py-3">
               <span className="text-sm font-medium text-foreground">Total</span>
               <span className="text-sm font-semibold tabular-nums text-foreground">
                 {maskMoney(totalAmount, hideValues)}

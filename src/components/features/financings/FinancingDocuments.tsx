@@ -17,10 +17,10 @@ const CATEGORIES: { key: DocumentCategory; label: string }[] = [
 ]
 
 const CATEGORY_STYLES: Record<DocumentCategory, string> = {
-  comprovante: 'bg-green-500/10 text-green-600 dark:text-green-400',
+  comprovante: 'bg-success/10 text-success',
   contrato: 'bg-primary/15 text-primary',
-  documento: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  foto: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  documento: 'bg-primary/10 text-primary',
+  foto: 'bg-warning/10 text-warning',
 }
 
 function formatSize(bytes: number): string {
@@ -72,8 +72,8 @@ export function FinancingDocuments({ financingId, documents }: Props) {
     <div className="space-y-4">
       {/* Category picker — set before sending, so a batch lands labelled. */}
       <div>
-        <p className="mb-1.5 text-xs text-muted-foreground">Enviar como</p>
-        <div className="flex w-fit flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+        <p className="mb-1.5 text-xs text-label-2">Enviar como</p>
+        <div className="flex w-fit flex-wrap gap-1 rounded-lg border border-border bg-fill p-0.5">
           {CATEGORIES.map(({ key, label }) => (
             <button
               key={key}
@@ -83,7 +83,7 @@ export function FinancingDocuments({ financingId, documents }: Props) {
                 'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                 category === key
                   ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
+                  : 'text-label-2 hover:text-foreground'
               )}
             >
               {label}
@@ -101,9 +101,9 @@ export function FinancingDocuments({ financingId, documents }: Props) {
           dragging ? 'border-primary bg-primary/5' : 'border-border bg-muted/20'
         )}
       >
-        <UploadIcon className="h-6 w-6 text-muted-foreground" />
+        <UploadIcon className="h-6 w-6 text-label-2" />
         <p className="text-sm text-foreground">Arraste os arquivos aqui</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-label-2">
           PNG, JPG, WEBP, HEIC ou PDF · até {Math.round(MAX_BYTES / 1024 / 1024)} MB cada
         </p>
         <input
@@ -125,17 +125,17 @@ export function FinancingDocuments({ financingId, documents }: Props) {
       </div>
 
       {documents.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">
+        <p className="py-6 text-center text-sm text-label-2">
           Nenhum documento anexado ainda.
         </p>
       ) : (
-        <div className="divide-y divide-border rounded-xl border border-border">
+        <div className="divide-y divide-separator rounded-xl border border-border">
           {documents.map((doc) => (
             <div key={doc.id} className="flex items-center gap-3 px-4 py-2.5">
-              <FileIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+              <FileIcon className="h-4 w-4 flex-shrink-0 text-label-2" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{doc.name}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-label-2">
                   <span
                     className={clsx(
                       'mr-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
@@ -150,7 +150,7 @@ export function FinancingDocuments({ financingId, documents }: Props) {
               <button
                 type="button"
                 onClick={() => open(doc, false)}
-                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground"
                 aria-label="Abrir"
                 title="Abrir"
               >
@@ -159,7 +159,7 @@ export function FinancingDocuments({ financingId, documents }: Props) {
               <button
                 type="button"
                 onClick={() => open(doc, true)}
-                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-2 transition-colors hover:bg-fill-2 hover:text-foreground"
                 aria-label="Baixar"
                 title="Baixar"
               >
@@ -168,7 +168,7 @@ export function FinancingDocuments({ financingId, documents }: Props) {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(doc)}
-                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-red-500 transition-colors hover:bg-red-500/10"
+                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10"
                 aria-label="Excluir"
                 title="Excluir"
               >

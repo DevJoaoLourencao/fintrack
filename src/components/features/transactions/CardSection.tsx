@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/Button";
+import { Sheet } from '@/components/ui/Sheet'
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import type { Card, Invoice, RichInstallment } from "@/domain";
 import { useCardsQuery } from "@/hooks/useCards";
@@ -11,7 +12,6 @@ import {
 } from "@/hooks/useInvoices";
 import { formatMonthLabel } from "@/lib/dateUtils";
 import { useHideValuesStore } from "@/stores/hideValuesStore";
-import * as Dialog from "@radix-ui/react-dialog";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -65,7 +65,7 @@ function InvoiceForm({
   return (
     <>
       <div>
-        <label htmlFor="invoice-amount" className="text-sm text-muted-foreground">
+        <label htmlFor="invoice-amount" className="text-sm text-label-2">
           Valor total da fatura
         </label>
         <CurrencyInput
@@ -80,7 +80,7 @@ function InvoiceForm({
         {existing ? (
           <Button
             variant="plain"
-            className="text-xs text-red-500 hover:text-red-600"
+            className="text-xs text-danger hover:text-danger"
             onClick={handleDelete}
             loading={remove.isPending}
             disabled={upsert.isPending}
@@ -91,13 +91,6 @@ function InvoiceForm({
           <span />
         )}
         <div className="flex gap-2">
-          <Button
-            variant="plain"
-            onClick={onDone}
-            disabled={upsert.isPending || remove.isPending}
-          >
-            Cancelar
-          </Button>
           <Button onClick={handleSave} disabled={amount <= 0} loading={upsert.isPending}>
             Salvar
           </Button>
@@ -115,32 +108,30 @@ function InvoiceDialog({
   existing,
 }: InvoiceDialogProps) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            {existing ? "Editar Fatura" : "Registrar Fatura"}
-          </Dialog.Title>
-          <p className="mb-4 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: card.color }}
-              />
-              {card.name} ···· {card.last_four} · {formatMonthLabel(month)}
-            </span>
-          </p>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={existing ? "Editar Fatura" : "Registrar Fatura"}
+      description={
+        <>
+          <span className="inline-flex items-center gap-1.5">
+          <span
+          className="h-2.5 w-2.5 rounded-full"
+          style={{ backgroundColor: card.color }}
+          />
+          {card.name} ···· {card.last_four} · {formatMonthLabel(month)}
+          </span>
+        </>
+      }
+      size="sm"
+    >
           <InvoiceForm
             card={card}
             month={month}
             existing={existing}
             onDone={() => onOpenChange(false)}
           />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   );
 }
 
@@ -191,7 +182,7 @@ function CardRow({
       className={clsx(
         "rounded-xl border bg-card transition-colors",
         hasPendingInvoice
-          ? "border-amber-400/60 dark:border-amber-500/40"
+          ? "border-warning/40 dark:border-warning/40"
           : "border-border",
       )}
     >
@@ -202,9 +193,9 @@ function CardRow({
           <button
             type="button"
             className={clsx(
-              "h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary",
+              "h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40",
               isPaid
-                ? "border-green-500 bg-green-500"
+                ? "border-success/40 bg-success"
                 : "border-muted-foreground",
               isPending && "cursor-wait opacity-50",
             )}
@@ -217,9 +208,9 @@ function CardRow({
           <button
             type="button"
             className={clsx(
-              "h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary",
+              "h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40",
               invoice.paid
-                ? "border-green-500 bg-green-500"
+                ? "border-success/40 bg-success"
                 : "border-muted-foreground",
               togglePaidPending && "cursor-wait opacity-50",
             )}
@@ -244,17 +235,17 @@ function CardRow({
             <span className="text-sm font-medium text-foreground">
               {card.name}
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm text-label-2">
               ···· {card.last_four}
             </span>
             {card.due_day && (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-label-2">
                 vence dia {card.due_day}
               </span>
             )}
           </div>
           {items.length > 0 && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-xs text-label-2">
               {items.length} {items.length === 1 ? "lançamento" : "lançamentos"}
             </p>
           )}
@@ -267,11 +258,11 @@ function CardRow({
               {maskMoney(displayTotal, hideValues)}
             </p>
             {isPaid ? (
-              <span className="inline-flex items-center rounded-full bg-green-100 px-1.5 py-0.5 text-[11px] font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
+              <span className="inline-flex items-center rounded-full bg-success px-1.5 py-0.5 text-[11px] font-medium text-success dark:bg-success/40 dark:text-success">
                 Paga
               </span>
             ) : items.length > 0 || !!invoice ? (
-              <span className="inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+              <span className="inline-flex items-center rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-medium text-warning dark:bg-warning/40 dark:text-warning">
                 Pendente
               </span>
             ) : null}
@@ -281,7 +272,7 @@ function CardRow({
         {/* Edit invoice */}
         <button
           type="button"
-          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
           onClick={onEditInvoice}
           aria-label={invoice ? "Editar fatura" : "Registrar fatura"}
         >
@@ -292,7 +283,7 @@ function CardRow({
         {hasExpandable && (
           <button
             type="button"
-            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
             onClick={onToggleExpand}
             aria-label={isExpanded ? "Recolher" : "Expandir"}
           >
@@ -307,16 +298,16 @@ function CardRow({
 
       {/* Expanded items */}
       {isExpanded && (
-        <div className="border-t border-border/50 px-3 pb-3 pt-2 space-y-2">
+        <div className="border-t border-separator px-3 pb-3 pt-2 space-y-2">
           {items.map((item) => (
             <InstallmentRow key={item.id} item={item} hidePaidToggle />
           ))}
 
           {/* Tracked items add up to more than the registered invoice */}
           {trackedExceedsInvoice && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50/60 px-4 py-2.5 dark:border-amber-500/30 dark:bg-amber-950/20">
-              <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
-              <p className="text-xs text-amber-700 dark:text-amber-400">
+            <div className="flex items-start gap-2 rounded-xl bg-warning/12 px-4 py-2.5">
+              <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" />
+              <p className="text-xs text-warning">
                 Os lançamentos rastreados somam{" "}
                 {maskMoney(trackedTotal, hideValues)}, acima
                 da fatura registrada de{" "}
@@ -328,14 +319,14 @@ function CardRow({
 
           {/* Outros lançamentos — difference between invoice and tracked items */}
           {outrosValue > 0 && (
-            <div className="flex items-center gap-4 rounded-lg border border-border bg-muted/40 px-4 py-3">
+            <div className="flex items-center gap-4 rounded-lg border border-border bg-fill px-4 py-3">
               <span className="h-5 w-5 flex-shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-label-2">
                   Outros lançamentos
                 </p>
               </div>
-              <p className="flex-shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
+              <p className="flex-shrink-0 text-sm font-semibold tabular-nums text-label-2">
                 {maskMoney(outrosValue, hideValues)}
               </p>
               <span className="h-7 w-7 flex-shrink-0" />
@@ -345,7 +336,7 @@ function CardRow({
 
           {/* Manual-only invoice */}
           {items.length === 0 && invoice && (
-            <p className="px-1 text-xs text-muted-foreground/60">
+            <p className="px-1 text-xs text-label-2/60">
               Fatura registrada manualmente · sem itens rastreados
               individualmente
             </p>
@@ -418,11 +409,11 @@ export function CardSection({ month, cardItems }: CardSectionProps) {
     <div className="space-y-1">
       {/* Section header */}
       <div className="flex items-center justify-between px-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-sm font-medium text-label-2">
           Cartões
         </p>
         {sectionTotal > 0 && (
-          <span className="text-xs font-medium tabular-nums text-muted-foreground">
+          <span className="text-xs font-medium tabular-nums text-label-2">
             {maskMoney(sectionTotal, hideValues)}
           </span>
         )}

@@ -26,7 +26,7 @@ export function CategoryList() {
 
   if (error) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
+      <div className="flex items-center gap-2 rounded-xl bg-danger/10 px-4 py-3 text-base text-danger">
         <ExclamationTriangleIcon className="h-4 w-4 flex-shrink-0" />
         <span>Erro ao carregar categorias: {(error as Error).message}</span>
       </div>
@@ -35,7 +35,7 @@ export function CategoryList() {
 
   if (categories.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-label-2">
         Nenhuma categoria cadastrada. Clique em <strong>Adicionar Categoria</strong> para começar.
       </div>
     )
@@ -50,7 +50,7 @@ export function CategoryList() {
           return (
             <li
               key={cat.id}
-              className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3"
+              className="flex items-center justify-between rounded-xl bg-card shadow-card px-4 py-3"
             >
               <div className="flex items-center gap-3">
                 <span
@@ -76,7 +76,7 @@ export function CategoryList() {
                 </Button>
                 <Button
                   variant="plain"
-                  className="h-8 gap-1.5 px-2 text-xs text-red-500 hover:text-red-600"
+                  className="h-8 gap-1.5 px-2 text-xs text-danger hover:text-danger"
                   onClick={() => setDeleteId(cat.id)}
                 >
                   <TrashIcon className="h-3.5 w-3.5" />

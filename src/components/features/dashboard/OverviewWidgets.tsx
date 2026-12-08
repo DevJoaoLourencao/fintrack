@@ -18,7 +18,7 @@ const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
 
 function PartialWarning() {
   return (
-    <p className="text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
+    <p className="text-[11px] leading-tight text-warning">
       {PARTIAL_WARNING}
     </p>
   );
@@ -37,14 +37,14 @@ function WidgetCard({
 }) {
   const navigate = useNavigate();
   return (
-    <div className="rounded-2xl border border-border/50 bg-card p-4 flex flex-col gap-3 shadow-card-md transition-shadow hover:shadow-card-lg">
+    <div className="rounded-2xl bg-card shadow-card p-4 flex flex-col gap-3 shadow-raised transition-shadow hover:shadow-popover">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {to && (
           <button
             type="button"
             onClick={() => navigate(to)}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-xs text-label-2 hover:text-foreground transition-colors"
           >
             Ver mais <ArrowRightIcon className="h-3 w-3" />
           </button>
@@ -86,7 +86,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
   return (
     <WidgetCard title="Investimentos" to="/investimentos" isLoading={isLoading}>
       <div>
-        <p className="text-xs text-muted-foreground">Patrimônio total</p>
+        <p className="text-xs text-label-2">Patrimônio total</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
           {maskMoney(total, hideValues)}
         </p>
@@ -107,7 +107,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
                         className="h-2 w-2 rounded-full flex-shrink-0"
                         style={{ backgroundColor: cat.color }}
                       />
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-label-2">
                         {cat.label}
                       </span>
                     </div>
@@ -115,7 +115,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
                       <span className="text-xs tabular-nums text-foreground">
                         {maskMoney(cat.value, hideValues)}
                       </span>
-                      <span className="text-xs font-semibold tabular-nums text-muted-foreground w-8 text-right">
+                      <span className="text-xs font-semibold tabular-nums text-label-2 w-8 text-right">
                         {pct.toFixed(0)}%
                       </span>
                     </div>
@@ -134,7 +134,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
       )}
 
       {assets.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-label-2">
           Nenhum ativo cadastrado.
         </p>
       )}
@@ -164,11 +164,11 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
     <WidgetCard title="Veículos" to="/motos" isLoading={isLoading}>
       {/* Em estoque — destaque principal */}
       <div>
-        <p className="text-xs text-muted-foreground">Em estoque</p>
+        <p className="text-xs text-label-2">Em estoque</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
           {maskMoney(totalInvested, hideValues)}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-label-2">
           {active.length} {active.length === 1 ? "veículo" : "veículos"}
         </p>
       </div>
@@ -178,24 +178,24 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
       {/* A receber + Lucro lado a lado */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <p className="text-xs text-muted-foreground">A receber</p>
+          <p className="text-xs text-label-2">A receber</p>
           <p className="text-sm font-bold tabular-nums text-foreground">
             {maskMoney(totalReceivable, hideValues)}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-label-2">
             {pending.length} {pending.length === 1 ? "venda" : "vendas"}
           </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Lucro realizado</p>
+          <p className="text-xs text-label-2">Lucro realizado</p>
           <p
             className={clsx(
               "text-sm font-bold tabular-nums",
               completed.length === 0
                 ? "text-foreground"
                 : totalProfit >= 0
-                  ? "text-green-500"
-                  : "text-red-500",
+                  ? "text-success"
+                  : "text-danger",
             )}
           >
             {hideValues
@@ -204,7 +204,7 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
                 ? (totalProfit >= 0 ? "+" : "") + formatCurrency(totalProfit)
                 : "—"}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-label-2">
             {completed.length}{" "}
             {completed.length === 1 ? "concluída" : "concluídas"}
           </p>
@@ -237,11 +237,11 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
   return (
     <WidgetCard title="Meus Bens" to="/bens" isLoading={isLoading}>
       <div>
-        <p className="text-xs text-muted-foreground">Valor total dos bens</p>
+        <p className="text-xs text-label-2">Valor total dos bens</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
           {maskMoney(total, hideValues)}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-label-2">
           {assets.length} {assets.length === 1 ? "bem" : "bens"}
         </p>
       </div>
@@ -260,7 +260,7 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
                         className="h-2 w-2 rounded-full flex-shrink-0"
                         style={{ backgroundColor: cat.color }}
                       />
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-label-2">
                         {cat.label}
                       </span>
                     </div>
@@ -268,7 +268,7 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
                       <span className="text-xs tabular-nums text-foreground">
                         {maskMoney(cat.value, hideValues)}
                       </span>
-                      <span className="text-xs font-semibold tabular-nums text-muted-foreground w-8 text-right">
+                      <span className="text-xs font-semibold tabular-nums text-label-2 w-8 text-right">
                         {pct.toFixed(0)}%
                       </span>
                     </div>
@@ -287,7 +287,7 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
       )}
 
       {assets.length === 0 && (
-        <p className="text-xs text-muted-foreground">Nenhum bem cadastrado.</p>
+        <p className="text-xs text-label-2">Nenhum bem cadastrado.</p>
       )}
     </WidgetCard>
   );
@@ -322,14 +322,14 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
 
   const lines = [
     showInv && { label: "Investimentos",     value: totalInvestimentos, color: "bg-primary"   },
-    showMot && { label: "Veículos em estoque", value: totalVeiculos,    color: "bg-amber-500" },
+    showMot && { label: "Veículos em estoque", value: totalVeiculos,    color: "bg-warning" },
     showBens && { label: "Bens pessoais",     value: totalBens,          color: "bg-pink-500"  },
   ].filter((l): l is { label: string; value: number; color: string } => !!l && l.value > 0);
 
   return (
     <WidgetCard title="Patrimônio Total" isLoading={isLoading}>
       <div>
-        <p className="text-xs text-muted-foreground">Total consolidado</p>
+        <p className="text-xs text-label-2">Total consolidado</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
           {maskMoney(totalGeral, hideValues)}
         </p>
@@ -337,7 +337,7 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
       </div>
 
       {lines.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nenhum patrimônio cadastrado.</p>
+        <p className="text-xs text-label-2">Nenhum patrimônio cadastrado.</p>
       ) : (
         <>
           <Divider />
@@ -347,12 +347,12 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
               return (
                 <div key={l.label}>
                   <div className="flex items-center justify-between mb-0.5">
-                    <span className="text-xs text-muted-foreground">{l.label}</span>
+                    <span className="text-xs text-label-2">{l.label}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs tabular-nums text-foreground">
                         {maskMoney(l.value, hideValues)}
                       </span>
-                      <span className="text-xs font-semibold text-muted-foreground w-8 text-right">
+                      <span className="text-xs font-semibold text-label-2 w-8 text-right">
                         {pct.toFixed(0)}%
                       </span>
                     </div>
@@ -392,7 +392,7 @@ export function OverviewWidgets({ hideValues }: { hideValues: boolean }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-sm font-medium text-label-2">
         Visão Geral
       </p>
       <div className={`grid gap-4 ${gridCols}`}>

@@ -238,11 +238,11 @@ export function Layout() {
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => el.removeEventListener('scroll', onScroll)
   }, [])
-  // A new page starts at the top, so the toolbar title has to go back to
-  // hidden even though no scroll event fires.
+  // A new page starts at the top. Scrolling the element back up fires the
+  // handler above, which clears the flag — so this must not set state itself,
+  // and `react-hooks/set-state-in-effect` is right to say so.
   useEffect(() => {
     main.current?.scrollTo({ top: 0 })
-    setScrolled(false)
   }, [pathname])
 
   useEffect(() => {

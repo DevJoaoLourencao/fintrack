@@ -48,13 +48,13 @@ function NoteItem({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             rows={3}
-            className="w-full resize-none rounded-lg border border-primary bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full resize-none rounded-lg border border-primary bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
           />
           <div className="flex items-center gap-2 justify-end">
             <button
               type="button"
               onClick={handleCancel}
-              className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground border border-border hover:bg-muted"
+              className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs text-label-2 hover:text-foreground border border-border hover:bg-fill-2"
             >
               <Cross2Icon className="h-3 w-3" /> Cancelar
             </button>
@@ -76,7 +76,7 @@ function NoteItem({
               <button
                 type="button"
                 onClick={() => { setDraft(note.content); setEditing(true) }}
-                className="rounded p-1 text-muted-foreground hover:text-foreground transition-colors"
+                className="rounded p-1 text-label-2 hover:text-foreground transition-colors"
                 aria-label="Editar nota"
               >
                 <Pencil1Icon className="h-3.5 w-3.5" />
@@ -84,14 +84,14 @@ function NoteItem({
               <button
                 type="button"
                 onClick={() => onDelete(note.id)}
-                className="rounded p-1 text-muted-foreground hover:text-red-500 transition-colors"
+                className="rounded p-1 text-label-2 hover:text-danger transition-colors"
                 aria-label="Excluir nota"
               >
                 <TrashIcon className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">{formatDateTime(note.created_at)}</p>
+          <p className="mt-1.5 text-xs text-label-2">{formatDateTime(note.created_at)}</p>
         </>
       )}
     </div>
@@ -116,7 +116,7 @@ export function PortfolioNotes() {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 space-y-4">
+    <div className="rounded-2xl bg-card shadow-card p-4 space-y-4">
       <p className="text-sm font-medium text-foreground">Observações</p>
 
       <div className="space-y-2">
@@ -126,7 +126,7 @@ export function PortfolioNotes() {
           onKeyDown={handleKeyDown}
           placeholder="Escreva uma observação sobre a carteira… (Cmd+Enter para publicar)"
           rows={3}
-          className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full resize-none rounded-lg bg-fill px-3 py-2 text-base text-foreground placeholder:text-label-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
         />
         <div className="flex justify-end">
           <button
@@ -149,7 +149,7 @@ export function PortfolioNotes() {
       )}
 
       {!isLoading && notes.length === 0 && (
-        <p className="text-center text-sm text-muted-foreground py-4">Nenhuma observação ainda.</p>
+        <p className="text-center text-sm text-label-2 py-4">Nenhuma observação ainda.</p>
       )}
 
       {!isLoading && notes.length > 0 && (

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { clsx } from 'clsx'
-import * as Dialog from '@radix-ui/react-dialog'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Select from '@radix-ui/react-select'
 import { CheckIcon, ChevronDownIcon, DotsHorizontalIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons'
@@ -15,6 +14,7 @@ import {
 import { useDeleteTransaction } from '@/hooks/useTransactions'
 import { useCategoriesQuery } from '@/hooks/useCategories'
 import { DeleteInstallmentDialog } from './DeleteInstallmentDialog'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { formatMonthLabel, monthOf } from '@/lib/dateUtils'
@@ -29,7 +29,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const SELECT_ITEM_CLASS =
-  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-muted focus:bg-muted focus:outline-none'
+  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-fill-2 focus:bg-muted focus:outline-none'
 
 // ── Edit dialog ───────────────────────────────────────────────────────────────
 
@@ -67,37 +67,34 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-4 text-base font-semibold text-foreground">
-            Editar Lançamento
-          </Dialog.Title>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Editar Lançamento"
+    >
           <div className="space-y-4">
             <div>
-              <label htmlFor="edit-desc" className="text-sm text-muted-foreground">Descrição</label>
+              <label htmlFor="edit-desc" className="text-sm text-label-2">Descrição</label>
               <input
                 id="edit-desc"
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                className="mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground placeholder:text-label-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
               {!description.trim() && (
-                <p className="mt-1 text-xs text-red-500">Descrição obrigatória</p>
+                <p className="mt-1.5 text-sm text-danger">Descrição obrigatória</p>
               )}
             </div>
 
             <div>
-              <span className="text-sm text-muted-foreground">Categoria</span>
+              <span className="text-sm text-label-2">Categoria</span>
               <Select.Root value={categoryId} onValueChange={setCategoryId}>
-                <Select.Trigger className="mt-1 flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <Select.Trigger className="mt-1.5 flex w-full items-center justify-between rounded-lg bg-fill px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40">
                   <Select.Value />
                   <ChevronDownIcon />
                 </Select.Trigger>
                 <Select.Portal>
-                  <Select.Content className="z-50 rounded-md border border-border bg-card shadow-lg">
+                  <Select.Content className="z-[60] rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material">
                     <Select.Viewport className="p-1">
                       {categories.map((cat) => (
                         <Select.Item key={cat.id} value={cat.id} className={SELECT_ITEM_CLASS}>
@@ -113,15 +110,15 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
             </div>
 
             {spansMonths && (
-              <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+              <p className="rounded-md bg-muted px-3 py-2 text-xs text-label-2">
                 Descrição e categoria valem para <strong className="text-foreground">todos os meses</strong> deste lançamento.
               </p>
             )}
 
             <div>
-              <label htmlFor="edit-amount" className="text-sm text-muted-foreground">
+              <label htmlFor="edit-amount" className="text-sm text-label-2">
                 Valor{item.transaction.total_installments > 1 && (
-                  <span className="ml-1 text-xs text-muted-foreground">— parcela {item.number}/{item.transaction.total_installments}</span>
+                  <span className="ml-1 text-xs text-label-2">— parcela {item.number}/{item.transaction.total_installments}</span>
                 )}
               </label>
               <CurrencyInput
@@ -132,14 +129,14 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
                 className="mt-1"
               />
               {!amountValid && (
-                <p className="mt-1 text-xs text-red-500">Valor deve ser maior que zero</p>
+                <p className="mt-1.5 text-sm text-danger">Valor deve ser maior que zero</p>
               )}
             </div>
 
             {/* Scope of the value change — only meaningful once it actually changed */}
             {spansMonths && amountChanged && amountValid && (
               <div>
-                <span className="text-sm text-muted-foreground">Aplicar o novo valor em</span>
+                <span className="text-sm text-label-2">Aplicar o novo valor em</span>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   {([
                     { key: 'one' as const, label: `Só ${monthLabel}` },
@@ -153,14 +150,14 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
                         'rounded-md border px-3 py-2 text-xs font-medium transition-colors',
                         scope === opt.key
                           ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                          : 'border-border bg-background text-label-2 hover:text-foreground'
                       )}
                     >
                       {opt.label}
                     </button>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                <p className="mt-1.5 text-[11px] text-label-2">
                   {scope === 'forward'
                     ? isRecurring
                       ? 'Altera as parcelas em aberto daqui pra frente e passa a ser o novo valor mensal.'
@@ -171,11 +168,10 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
             )}
           </div>
 
-          <div className="mt-5 flex justify-end gap-3">
-            <Button variant="plain" onClick={() => onOpenChange(false)} disabled={update.isPending}>
-              Cancelar
-            </Button>
+          <div className="mt-6">
             <Button
+              block
+              size="lg"
               onClick={handleSave}
               loading={update.isPending}
               disabled={!description.trim() || !amountValid}
@@ -183,9 +179,7 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
               Salvar
             </Button>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }
 
@@ -215,7 +209,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
   return (
     <>
       <div className={clsx(
-        'rounded-lg border border-border bg-card px-4 py-3 transition-opacity',
+        'rounded-xl bg-card shadow-card px-4 py-3 transition-opacity',
         item.paid ? 'opacity-60' : ''
       )}>
         <div className="flex items-center gap-4">
@@ -225,8 +219,8 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
         ) : (
           <button
             className={clsx(
-              'h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary',
-              item.paid ? 'border-green-500 bg-green-500' : 'border-muted-foreground'
+              'h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
+              item.paid ? 'border-success/40 bg-success' : 'border-muted-foreground'
             )}
             onClick={() => toggle.mutate({ id: item.id, paid: !item.paid })}
             aria-label={item.paid ? 'Marcar como pendente' : 'Marcar como pago'}
@@ -235,10 +229,10 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
 
         {/* Info */}
         <div className="min-w-0 flex-1">
-          <p className={clsx('truncate text-sm font-medium', item.paid && 'line-through text-muted-foreground')}>
+          <p className={clsx('truncate text-sm font-medium', item.paid && 'line-through text-label-2')}>
             {item.transaction.description}
             {isCredit && totalParcelas > 1 && (
-              <span className="font-normal text-muted-foreground"> ({item.number}/{totalParcelas})</span>
+              <span className="font-normal text-label-2"> ({item.number}/{totalParcelas})</span>
             )}
           </p>
           <div className="mt-0.5 flex items-center gap-2">
@@ -249,7 +243,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
               {item.category.name}
             </span>
             {item.card && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-label-2">
                 {item.card.name} •••• {item.card.last_four}
               </span>
             )}
@@ -258,10 +252,10 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
 
         {/* Amount + type */}
         <div className="flex-shrink-0 text-right">
-          <p className={clsx('text-sm font-semibold', item.paid ? 'text-muted-foreground' : 'text-foreground')}>
+          <p className={clsx('text-sm font-semibold', item.paid ? 'text-label-2' : 'text-foreground')}>
             {maskMoney(item.amount, hideValues)}
           </p>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-label-2">
             {TYPE_LABELS[item.transaction.type]}
           </span>
         </div>
@@ -270,7 +264,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <button
-              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
               aria-label="Opções"
             >
               <DotsHorizontalIcon className="h-4 w-4" />
@@ -278,7 +272,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content
-              className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg"
+              className="z-50 min-w-[140px] rounded-xl bg-card shadow-card p-1 shadow-lg"
               align="end"
               sideOffset={4}
             >
@@ -286,17 +280,17 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
                   dialog opens makes Radix fight over focus and can leave the page
                   with pointer-events disabled. */}
               <DropdownMenu.Item
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
                 onSelect={(e) => {
                   e.preventDefault()
                   setEditOpen(true)
                 }}
               >
-                <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                 Editar
               </DropdownMenu.Item>
               <DropdownMenu.Item
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/30 dark:focus:bg-red-950/30"
+                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none data-[highlighted]:bg-danger/12"
                 onSelect={(e) => {
                   e.preventDefault()
                   setDeleteOpen(true)
@@ -311,8 +305,8 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
         </div>
 
         {showProgress && (
-          <div className="mt-2 border-t border-border/50 pt-2">
-            <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="mt-2 border-t border-separator pt-2">
+            <div className="mb-1 flex items-center justify-between text-xs text-label-2">
               <span>Parcela {item.number} de {item.transaction.total_installments}</span>
               <span>{remaining} restante{remaining !== 1 ? 's' : ''}</span>
             </div>

@@ -35,8 +35,8 @@ function MiniTooltip({ active, payload, label, color, hideValues }: {
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-border bg-card px-2.5 py-1.5 shadow-lg text-xs">
-      <p className="text-muted-foreground mb-0.5">{label}</p>
+    <div className="rounded-xl bg-card shadow-card px-2.5 py-1.5 shadow-lg text-xs">
+      <p className="text-label-2 mb-0.5">{label}</p>
       <p className="font-semibold tabular-nums" style={{ color }}>
         {hideValues ? HIDDEN_VALUE : fmtFull(payload[0].value)}
       </p>
@@ -88,7 +88,7 @@ function MiniChart({
   const height = featured ? 160 : 110
 
   return (
-    <div className={`rounded-xl border border-border bg-card p-3 ${featured ? 'col-span-full' : ''}`}>
+    <div className={`rounded-2xl bg-card shadow-card p-3 ${featured ? 'col-span-full' : ''}`}>
       <div className="flex items-start justify-between mb-2">
         <div>
           <p className="text-xs font-semibold text-foreground">{label}</p>
@@ -97,7 +97,7 @@ function MiniChart({
           </p>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-          isPositive ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-red-500/10 text-red-500'
+          isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
         }`}>
           {isPositive ? '+' : ''}{hideValues ? HIDDEN_SHORT : deltaPct.toFixed(1)}%
         </span>
@@ -176,7 +176,7 @@ export function PortfolioEvolutionChart({ snapshots }: Props) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Evolução do Portfólio</p>
+      <p className="text-sm font-medium text-label-2">Evolução do Portfólio</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {SERIES.map((s) => (
           <MiniChart

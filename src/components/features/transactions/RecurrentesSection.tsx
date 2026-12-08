@@ -19,7 +19,7 @@ export function RecurrentesSection({ items }: RecurrentesSectionProps) {
   const total = items.reduce((sum, i) => sum + i.amount, 0)
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="rounded-2xl bg-card shadow-card">
       <button
         type="button"
         onClick={() => setCollapsed((v) => !v)}
@@ -27,7 +27,7 @@ export function RecurrentesSection({ items }: RecurrentesSectionProps) {
       >
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-foreground">Recorrentes / Débitos</span>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-label-2">
             {items.length}
           </span>
         </div>
@@ -36,14 +36,14 @@ export function RecurrentesSection({ items }: RecurrentesSectionProps) {
             {maskMoney(total, hideValues)}
           </span>
           {collapsed
-            ? <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
-            : <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
+            ? <ChevronDownIcon className="h-4 w-4 text-label-2" />
+            : <ChevronUpIcon className="h-4 w-4 text-label-2" />
           }
         </div>
       </button>
 
       {!collapsed && (
-        <div className="border-t border-border px-3 pb-3 pt-2 space-y-2">
+        <div className="border-t border-separator px-3 pb-3 pt-2 space-y-2">
           {items.map((item) => (
             <InstallmentRow key={item.id} item={item} />
           ))}

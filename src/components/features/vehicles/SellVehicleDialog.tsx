@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import * as Dialog from '@radix-ui/react-dialog'
 import * as Select from '@radix-ui/react-select'
 import { CheckIcon, ChevronDownIcon } from '@radix-ui/react-icons'
 import { clsx } from 'clsx'
 import type { Vehicle } from '@/domain'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useSellVehicle } from '@/hooks/useVehicles'
@@ -55,14 +55,14 @@ type FormValues = z.infer<typeof schema>
 
 function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+    'mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground',
+    'placeholder:text-label-2 focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
   )
 }
 
 const SELECT_ITEM_CLASS =
-  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-muted focus:bg-muted focus:outline-none'
+  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-fill-2 focus:bg-muted focus:outline-none'
 
 interface Props {
   open: boolean
@@ -134,14 +134,11 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-4 text-base font-semibold text-foreground">
-            Registrar Venda
-          </Dialog.Title>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Registrar Venda"
+    >
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {/* Veículo */}
             <Controller
@@ -149,17 +146,17 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
               control={control}
               render={({ field }) => (
                 <div>
-                  <span className="text-sm text-muted-foreground">Veículo</span>
+                  <span className="text-sm text-label-2">Veículo</span>
                   <Select.Root value={field.value} onValueChange={field.onChange} disabled={!!preselectedVehicleId}>
                     <Select.Trigger className={clsx(
                       'mt-1 flex w-full items-center justify-between rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 transition-colors',
-                      errors.vehicle_id ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+                      errors.vehicle_id ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
                     )}>
                       <Select.Value placeholder="Selecione o veículo..." />
                       <ChevronDownIcon />
                     </Select.Trigger>
                     <Select.Portal>
-                      <Select.Content className="z-50 max-h-56 overflow-hidden rounded-md border border-border bg-card shadow-lg" position="popper" sideOffset={4}>
+                      <Select.Content className="z-[60] max-h-56 overflow-hidden rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material" position="popper" sideOffset={4}>
                         <Select.Viewport className="p-1">
                           {activeVehicles.map((v) => (
                             <Select.Item key={v.id} value={v.id} className={SELECT_ITEM_CLASS}>
@@ -171,14 +168,14 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                       </Select.Content>
                     </Select.Portal>
                   </Select.Root>
-                  {errors.vehicle_id && <p className="mt-1 text-xs text-red-500">{errors.vehicle_id.message}</p>}
+                  {errors.vehicle_id && <p className="mt-1.5 text-sm text-danger">{errors.vehicle_id.message}</p>}
                 </div>
               )}
             />
 
             {/* Data da venda */}
             <div>
-              <label className="text-sm text-muted-foreground">Data da venda</label>
+              <label className="text-sm font-medium text-label-2">Data da venda</label>
               <input type="date" className={inputClass()} {...register('sale_date')} />
             </div>
 
@@ -188,7 +185,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
               control={control}
               render={({ field }) => (
                 <div>
-                  <label className="text-sm text-muted-foreground">À vista (R$)</label>
+                  <label className="text-sm font-medium text-label-2">À vista (R$)</label>
                   <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
                 </div>
               )}
@@ -196,14 +193,14 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
 
             {/* Parcelado */}
             <div className="rounded-lg border border-border p-3 space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Parcelado</p>
+              <p className="text-sm text-label-2">Parcelado</p>
               <div className="grid grid-cols-2 gap-3">
                 <Controller
                   name="installments_count"
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">Nº parcelas</label>
+                      <label className="text-sm font-medium text-label-2">Nº parcelas</label>
                       <input
                         type="number"
                         min={0}
@@ -213,7 +210,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                         onChange={(e) => field.onChange(Number(e.target.value))}
                       />
                       {errors.installments_count && (
-                        <p className="mt-1 text-xs text-red-500">{errors.installments_count.message}</p>
+                        <p className="mt-1.5 text-sm text-danger">{errors.installments_count.message}</p>
                       )}
                     </div>
                   )}
@@ -223,7 +220,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">Valor/parcela</label>
+                      <label className="text-sm font-medium text-label-2">Valor/parcela</label>
                       <CurrencyInput
                         value={field.value}
                         onChange={field.onChange}
@@ -231,7 +228,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                         className="mt-1"
                       />
                       {errors.installments_amount && (
-                        <p className="mt-1 text-xs text-red-500">{errors.installments_amount.message}</p>
+                        <p className="mt-1.5 text-sm text-danger">{errors.installments_amount.message}</p>
                       )}
                     </div>
                   )}
@@ -241,9 +238,9 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
 
             {/* Troca */}
             <div className="rounded-lg border border-border p-3 space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Troca</p>
+              <p className="text-sm text-label-2">Troca</p>
               <div>
-                <label className="text-sm text-muted-foreground">Veículo recebido na troca</label>
+                <label className="text-sm font-medium text-label-2">Veículo recebido na troca</label>
                 <input
                   className={inputClass()}
                   placeholder="Ex: XRE 300 2020"
@@ -255,7 +252,7 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
                 control={control}
                 render={({ field }) => (
                   <div>
-                    <label className="text-sm text-muted-foreground">Valor da troca</label>
+                    <label className="text-sm font-medium text-label-2">Valor da troca</label>
                     <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
                   </div>
                 )}
@@ -265,33 +262,28 @@ export function SellVehicleDialog({ open, onOpenChange, activeVehicles, preselec
             {/* Total calculado */}
             {totalSalePrice > 0 && (
               <div className="rounded-md bg-muted px-3 py-2 text-sm">
-                <span className="text-muted-foreground">Total negociado: </span>
+                <span className="text-label-2">Total negociado: </span>
                 <span className="font-semibold text-foreground">{formatCurrency(totalSalePrice)}</span>
               </div>
             )}
             {errors.root && (
-              <p className="rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-500">
+              <p className="rounded-md bg-danger/10 px-3 py-2 text-xs text-danger">
                 {errors.root.message}
               </p>
             )}
 
             {/* Observações */}
             <div>
-              <label className="text-sm text-muted-foreground">Observações (opcional)</label>
+              <label className="text-sm font-medium text-label-2">Observações (opcional)</label>
               <input className={inputClass()} placeholder="Comissão, detalhes..." {...register('notes')} />
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="plain" onClick={() => onOpenChange(false)} disabled={sell.isPending}>
-                Cancelar
-              </Button>
-              <Button type="submit" loading={sell.isPending}>
+            <div className="mt-6">
+              <Button type="submit" loading={sell.isPending} block size="lg">
                 Registrar Venda
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }
