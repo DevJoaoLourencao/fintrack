@@ -61,12 +61,12 @@ export function FinancingList({ financings, isLoading }: Props) {
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-semibold text-foreground">{f.description}</p>
                   {summary.settled && (
-                    <span className="flex-shrink-0 rounded-full bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                    <span className="flex-shrink-0 rounded-full bg-success/10 px-1.5 py-0.5 text-2xs font-semibold text-success">
                       Quitado
                     </span>
                   )}
                   {summary.overdueCount > 0 && (
-                    <span className="flex-shrink-0 rounded-full bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+                    <span className="flex-shrink-0 rounded-full bg-danger/10 px-1.5 py-0.5 text-2xs font-semibold text-danger">
                       {summary.overdueCount} em atraso
                     </span>
                   )}
@@ -88,7 +88,7 @@ export function FinancingList({ financings, isLoading }: Props) {
 
               <div className="flex-shrink-0 text-right">
                 <p className="text-xs text-label-2">Saldo devedor</p>
-                <p className="text-base font-bold tabular-nums text-foreground">
+                <p className="text-base font-bold tabular text-foreground">
                   {money(summary.balance)}
                 </p>
               </div>
@@ -111,15 +111,15 @@ export function FinancingList({ financings, isLoading }: Props) {
                   >
                     <DropdownMenu.Item
                       onSelect={() => setEditing(f)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                     >
                       <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                       Editar
                     </DropdownMenu.Item>
-                    <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                    <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                     <DropdownMenu.Item
                       onSelect={() => setConfirmDelete(f)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />
                       Excluir

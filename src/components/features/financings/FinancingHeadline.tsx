@@ -58,7 +58,7 @@ export function FinancingHeadline({
                     {overdue ? 'venceu' : 'vence'} {formatDate(next.due_date)}
                   </span>
                 </p>
-                <p className="mt-1 text-3xl font-bold tabular-nums text-foreground">
+                <p className="mt-1 text-3xl font-bold tabular text-foreground">
                   {money(summary.nextDueTotal)}
                 </p>
                 <p className="mt-1 text-xs text-label-2">
@@ -127,7 +127,7 @@ export function FinancingHeadline({
               </span>
             )}
           </span>
-          <span className="tabular-nums">{summary.progressPct.toFixed(0)}%</span>
+          <span className="tabular">{summary.progressPct.toFixed(0)}%</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted">
           <div

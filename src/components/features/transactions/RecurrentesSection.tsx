@@ -27,12 +27,12 @@ export function RecurrentesSection({ items }: RecurrentesSectionProps) {
       >
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-foreground">Recorrentes / Débitos</span>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-label-2">
+          <span className="rounded-sm bg-fill-2 px-1.5 py-0.5 text-xs text-label-2">
             {items.length}
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold tabular-nums text-foreground">
+          <span className="text-sm font-semibold tabular text-foreground">
             {maskMoney(total, hideValues)}
           </span>
           {collapsed

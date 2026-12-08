@@ -22,7 +22,7 @@ function Row({ label, before, after }: { label: string; before: string; after: s
   return (
     <div className="flex items-center justify-between gap-2 py-1.5">
       <span className="text-xs text-label-2">{label}</span>
-      <span className="flex items-center gap-1.5 text-xs tabular-nums">
+      <span className="flex items-center gap-1.5 text-xs tabular">
         <span className="text-label-2 line-through">{before}</span>
         <ArrowRightIcon className="h-3 w-3 text-label-2" />
         <span className="font-semibold text-foreground">{after}</span>

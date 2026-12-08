@@ -72,7 +72,6 @@ export function InvestmentsPage() {
           {/* The quote the whole screen is converted at. It is status, not a
               control, so it reads as a label with a number — no box. */}
           <span className="flex items-center gap-1.5 text-sm text-label-2">
-            <span aria-hidden>🇺🇸</span>
             Dólar
             {rateLoading || rateFetching ? (
               <span className="inline-block h-4 w-12 animate-pulse rounded bg-fill-2" />

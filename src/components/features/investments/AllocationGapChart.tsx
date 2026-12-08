@@ -67,7 +67,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
 
   return (
     <>
-      <section className="rounded-2xl bg-card shadow-card p-5 shadow-raised">
+      <section className="rounded-2xl bg-card shadow-card p-5">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Distância da meta</h2>
@@ -90,7 +90,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
         {isLoading ? (
           <div className="space-y-3">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-7 animate-pulse rounded bg-muted" />
+              <div key={i} className="h-7 animate-pulse rounded-md bg-fill" />
             ))}
           </div>
         ) : (
@@ -128,12 +128,12 @@ export function AllocationGapChart({ byCategory, total }: Props) {
                     )}
                   </div>
 
-                  <div className="text-right text-xs tabular-nums text-label-2 sm:col-start-3">
+                  <div className="text-right text-xs tabular text-label-2 sm:col-start-3">
                     <span className="font-semibold text-foreground">{pct(r.actual)}%</span>
                     {r.target > 0 && <span className="ml-1.5">meta {pct(r.target, 0)}%</span>}
                   </div>
 
-                  <div className="text-right text-xs tabular-nums sm:col-start-4">
+                  <div className="text-right text-xs tabular sm:col-start-4">
                     {hasTargets && r.target > 0 && (
                       <span className={clsx(material ? 'font-semibold text-foreground' : 'text-label-2/60')}>
                         {r.gap >= 0 ? '+' : '−'}
@@ -144,7 +144,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
 
                   {/* The figure behind the percentage. It lived in a row of
                       summary cards that said the same thing with more space. */}
-                  <div className="hidden text-right text-xs tabular-nums text-label-2 sm:col-start-5 sm:block">
+                  <div className="hidden text-right text-xs tabular text-label-2 sm:col-start-5 sm:block">
                     {money(r.value)}
                   </div>
                 </div>

@@ -37,7 +37,7 @@ function MiniTooltip({ active, payload, label, color, hideValues }: {
   return (
     <div className="rounded-xl bg-card shadow-card px-2.5 py-1.5 shadow-lg text-xs">
       <p className="text-label-2 mb-0.5">{label}</p>
-      <p className="font-semibold tabular-nums" style={{ color }}>
+      <p className="font-semibold tabular" style={{ color }}>
         {hideValues ? HIDDEN_VALUE : fmtFull(payload[0].value)}
       </p>
     </div>
@@ -92,11 +92,11 @@ function MiniChart({
       <div className="flex items-start justify-between mb-2">
         <div>
           <p className="text-xs font-semibold text-foreground">{label}</p>
-          <p className="text-lg font-bold tabular-nums text-foreground mt-0.5" style={{ color }}>
+          <p className="text-lg font-bold tabular text-foreground mt-0.5" style={{ color }}>
             {hideValues ? HIDDEN_VALUE : fmtFull(latest)}
           </p>
         </div>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular ${
           isPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
         }`}>
           {isPositive ? '+' : ''}{hideValues ? HIDDEN_SHORT : deltaPct.toFixed(1)}%

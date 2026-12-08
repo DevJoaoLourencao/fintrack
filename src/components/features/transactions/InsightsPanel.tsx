@@ -26,7 +26,7 @@ function SkeletonCard() {
 
 function Badge({ count }: { count: number }) {
   return (
-    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular">
       {count}
     </span>
   )
@@ -250,7 +250,7 @@ export function InsightsPanel() {
                         {g.remaining}/{g.totalInstallments} parcelas restantes
                       </p>
                     </div>
-                    <span className="flex-shrink-0 text-sm tabular-nums text-foreground">
+                    <span className="flex-shrink-0 text-sm tabular text-foreground">
                       {maskMoney(g.monthlyAmount, hideValues)}/mês
                     </span>
                     <button
@@ -299,7 +299,7 @@ export function InsightsPanel() {
                     className="flex items-center justify-between gap-3 px-4 py-2.5"
                   >
                     <span className="min-w-0 truncate text-sm text-foreground">{s.description}</span>
-                    <span className="flex-shrink-0 text-sm tabular-nums text-foreground">
+                    <span className="flex-shrink-0 text-sm tabular text-foreground">
                       {maskMoney(s.monthlyAmount, hideValues)}/mês
                     </span>
                   </div>

@@ -143,7 +143,7 @@ export function PortfolioNotes() {
       {isLoading && (
         <div className="space-y-2">
           {[0, 1].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-lg bg-muted" />
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-fill" />
           ))}
         </div>
       )}

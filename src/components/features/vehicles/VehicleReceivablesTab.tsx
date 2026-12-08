@@ -176,12 +176,12 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
                   >
                     <DropdownMenu.Item
                       onSelect={() => setExtraPaymentSale(sale)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                     >
                       <PlusIcon className="h-3.5 w-3.5 text-label-2" />
                       Pagamento avulso
                     </DropdownMenu.Item>
-                    <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                    <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                     <DropdownMenu.Item
                       onSelect={() => canUnmark && unmarkPaid.mutate(sale)}
                       disabled={!canUnmark}
@@ -195,10 +195,10 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
                       <MinusIcon className="h-3.5 w-3.5 text-label-2" />
                       Remover parcela {sale.installments_paid}
                     </DropdownMenu.Item>
-                    <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                    <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                     <DropdownMenu.Item
                       onSelect={() => setConfirmCancel(sale)}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />
                       Cancelar venda
@@ -232,7 +232,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
                     {sale.installments_paid}/{sale.installments_count} parcelas recebidas
                   </span>
                   <span className={clsx(
-                    'font-medium tabular-nums',
+                    'font-medium tabular',
                     remainingValue > 0 ? 'text-foreground' : 'text-success'
                   )}>
                     {remainingValue > 0
@@ -247,7 +247,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
                   />
                 </div>
                 {sale.extra_paid > 0 && grossRemaining > 0 && (
-                  <p className="text-[11px] text-label-2">
+                  <p className="text-xs text-label-2">
                     Bruto: {maskMoney(grossRemaining, hideValues)} · desconto avulso: {maskMoney(sale.extra_paid, hideValues)}
                   </p>
                 )}

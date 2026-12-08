@@ -171,22 +171,22 @@ export function AssetList({
                   </div>
                   <div className="flex items-center gap-2">
                     {cat.incomplete && (
-                      <span className="text-[11px] text-warning">
+                      <span className="text-xs text-warning">
                         {PARTIAL_WARNING}
                       </span>
                     )}
                     {cat.usdTotal != null &&
                       (refreshing ? (
-                        <div className="h-3.5 w-14 animate-pulse rounded bg-muted" />
+                        <div className="h-3.5 w-14 animate-pulse rounded-md bg-fill" />
                       ) : (
-                        <span className="text-xs font-medium tabular-nums text-label-2">
+                        <span className="text-xs font-medium tabular text-label-2">
                           {hideValues ? HIDDEN_VALUE : formatUsd(cat.usdTotal)}
                         </span>
                       ))}
                     {refreshing ? (
-                      <div className="h-4 w-20 animate-pulse rounded bg-muted" />
+                      <div className="h-4 w-20 animate-pulse rounded-md bg-fill" />
                     ) : (
-                      <span className="text-sm font-bold tabular-nums text-foreground">
+                      <span className="text-sm font-bold tabular text-foreground">
                         {maskMoney(cat.total, hideValues)}
                       </span>
                     )}
@@ -204,7 +204,7 @@ export function AssetList({
                   <>
                     {/* Sem rótulo as colunas alinhadas não se explicam. Só no
                         layout largo, onde as colunas de fato existem. */}
-                    <div className="hidden grid-cols-[minmax(5.5rem,1fr)_4rem_5.5rem_7rem_minmax(7rem,1fr)_4.5rem_1.75rem] items-center gap-x-3 border-b border-separator px-4 py-1.5 text-[10px] text-label-2/70 sm:grid">
+                    <div className="hidden grid-cols-[minmax(5.5rem,1fr)_4rem_5.5rem_7rem_minmax(7rem,1fr)_4.5rem_1.75rem] items-center gap-x-3 border-b border-separator px-4 py-1.5 text-2xs text-label-3 sm:grid">
                       <span>Ativo</span>
                       <span className="text-right">Qtd</span>
                       <span className="text-right">Preço médio</span>
@@ -265,7 +265,7 @@ export function AssetList({
                                   {asset.name}
                                 </span>
                                 {isUsd && (
-                                  <span className="flex-shrink-0 rounded bg-primary/10 px-1 py-0.5 text-[10px] font-semibold text-primary">
+                                  <span className="flex-shrink-0 rounded bg-primary/10 px-1 py-0.5 text-2xs font-semibold text-primary">
                                     USD
                                   </span>
                                 )}
@@ -273,14 +273,14 @@ export function AssetList({
 
                               {/* Quantidade e preco medio descrevem a posicao de
                                   quem esta olhando, entao somem com os valores. */}
-                              <div className="hidden text-right text-xs tabular-nums text-label-2 sm:block">
+                              <div className="hidden text-right text-xs tabular text-label-2 sm:block">
                                 {hideValues
                                   ? HIDDEN_SHORT
                                   : asset.quantity != null
                                     ? formatQty(asset.quantity)
                                     : "—"}
                               </div>
-                              <div className="hidden text-right text-xs tabular-nums text-label-2 sm:block">
+                              <div className="hidden text-right text-xs tabular text-label-2 sm:block">
                                 {hideValues
                                   ? HIDDEN_SHORT
                                   : asset.avg_price != null
@@ -292,11 +292,11 @@ export function AssetList({
 
                               {/* A cotacao e dado publico de mercado, nao a posicao,
                                   entao continua visivel com os valores ocultos. */}
-                              <div className="hidden text-right text-xs tabular-nums sm:block">
+                              <div className="hidden text-right text-xs tabular sm:block">
                                 {!BRAPI_CATEGORIES.includes(asset.category) ? (
                                   <span className="text-label-2/40">{"—"}</span>
                                 ) : quotesLoading ? (
-                                  <span className="ml-auto block h-3 w-14 animate-pulse rounded bg-muted" />
+                                  <span className="ml-auto block h-3 w-14 animate-pulse rounded-md bg-fill" />
                                 ) : quote ? (
                                   <>
                                     <span className="block text-foreground">
@@ -306,7 +306,7 @@ export function AssetList({
                                     </span>
                                     <span
                                       className={clsx(
-                                        "block text-[11px]",
+                                        "block text-xs",
                                         quote.regularMarketChangePercent >= 0
                                           ? "text-success"
                                           : "text-danger",
@@ -324,37 +324,37 @@ export function AssetList({
                               {/* Valor */}
                               <div className="text-right">
                                 {hideValues ? (
-                                  <p className="text-sm font-semibold tabular-nums text-foreground">
+                                  <p className="text-sm font-semibold tabular text-foreground">
                                     {HIDDEN_VALUE}
                                   </p>
                                 ) : refreshing ||
                                   (BRAPI_CATEGORIES.includes(asset.category) &&
                                     quotesLoading) ? (
-                                  <div className="ml-auto h-4 w-16 animate-pulse rounded bg-muted" />
+                                  <div className="ml-auto h-4 w-16 animate-pulse rounded-md bg-fill" />
                                 ) : isUsd ? (
                                   <>
-                                    <p className="text-sm font-semibold tabular-nums text-foreground">
+                                    <p className="text-sm font-semibold tabular text-foreground">
                                       {formatUsd(displayAmount)}
                                     </p>
                                     {brlValue != null ? (
-                                      <p className="text-[11px] tabular-nums text-label-2">
+                                      <p className="text-xs tabular text-label-2">
                                         {"≈"} {formatCurrency(brlValue)}
                                       </p>
                                     ) : (
-                                      <p className="text-[11px] text-warning">
+                                      <p className="text-xs text-warning">
                                         sem convers{"ã"}o USD
                                       </p>
                                     )}
                                   </>
                                 ) : (
-                                  <p className="text-sm font-semibold tabular-nums text-foreground">
+                                  <p className="text-sm font-semibold tabular text-foreground">
                                     {formatCurrency(displayAmount)}
                                   </p>
                                 )}
                               </div>
 
                               {/* Resultado */}
-                              <div className="text-right text-xs tabular-nums">
+                              <div className="text-right text-xs tabular">
                                 {gainPct == null || hideValues ? (
                                   <span className="text-label-2/40">{"—"}</span>
                                 ) : (
@@ -390,15 +390,15 @@ export function AssetList({
                                   >
                                     <DropdownMenu.Item
                                       onSelect={() => setEditAsset(asset)}
-                                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                                     >
                                       <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                                       Editar
                                     </DropdownMenu.Item>
-                                    <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                                    <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                                     <DropdownMenu.Item
                                       onSelect={() => setConfirmDelete(asset)}
-                                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                                     >
                                       <TrashIcon className="h-3.5 w-3.5" />
                                       Excluir
@@ -432,11 +432,11 @@ export function AssetList({
                                             <Tooltip.Root>
                                               <Tooltip.Trigger asChild>
                                                 <div className="inline-flex items-center gap-1.5 cursor-default">
-                                                  <span className="text-[11px] text-label-2">
+                                                  <span className="text-xs text-label-2">
                                                     Bazin
                                                   </span>
                                                   <QuestionMarkCircledIcon className="h-3 w-3 text-label-2/50 flex-shrink-0" />
-                                                  <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                                                  <span className="text-xs font-semibold tabular text-foreground">
                                                     {formatCurrency(
                                                       precoTeto.bazin!,
                                                     )}
@@ -444,7 +444,7 @@ export function AssetList({
                                                   {b && (
                                                     <span
                                                       className={clsx(
-                                                        "rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                                                        "rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide",
                                                         b === "comprar" &&
                                                           "bg-success/10 text-success",
                                                         b === "neutro" &&
@@ -466,12 +466,12 @@ export function AssetList({
                                                 <Tooltip.Content
                                                   side="bottom"
                                                   sideOffset={4}
-                                                  className="z-50 rounded-xl bg-card shadow-card px-3 py-2 text-xs shadow-lg animate-in fade-in-0 zoom-in-95"
+                                                  className="z-50 rounded-xl bg-elevated px-3 py-2 text-xs shadow-popover animate-in fade-in-0 zoom-in-95"
                                                 >
                                                   <p className="font-semibold text-foreground mb-1">Preço Teto — Bazin</p>
                                                   <p className="text-label-2 mb-1.5">Focado em <span className="text-foreground font-medium">renda</span>. Indica o preço máximo a pagar para que os dividendos gerem pelo menos 6% a.a. (ações) ou 9% a.a. (FIIs). Ideal para quem investe buscando fluxo de caixa passivo.</p>
-                                                  <p className="text-label-2 mb-0.5 text-[11px]">Fórmula: Dividendo anual ÷ DY alvo</p>
-                                                  <p className="text-label-2/60 text-[10px]">Ex: dividendo R$ 3,00/ação ÷ 6% = teto R$ 50,00</p>
+                                                  <p className="text-label-2 mb-0.5 text-xs">Fórmula: Dividendo anual ÷ DY alvo</p>
+                                                  <p className="text-label-2/60 text-2xs">Ex: dividendo R$ 3,00/ação ÷ 6% = teto R$ 50,00</p>
                                                   <Tooltip.Arrow className="fill-border" />
                                                 </Tooltip.Content>
                                               </Tooltip.Portal>
@@ -490,11 +490,11 @@ export function AssetList({
                                             <Tooltip.Root>
                                               <Tooltip.Trigger asChild>
                                                 <div className="inline-flex items-center gap-1.5 cursor-default">
-                                                  <span className="text-[11px] text-label-2">
+                                                  <span className="text-xs text-label-2">
                                                     Graham
                                                   </span>
                                                   <QuestionMarkCircledIcon className="h-3 w-3 text-label-2/50 flex-shrink-0" />
-                                                  <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                                                  <span className="text-xs font-semibold tabular text-foreground">
                                                     {formatCurrency(
                                                       precoTeto.graham!,
                                                     )}
@@ -502,7 +502,7 @@ export function AssetList({
                                                   {g && (
                                                     <span
                                                       className={clsx(
-                                                        "rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                                                        "rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide",
                                                         g === "comprar" &&
                                                           "bg-success/10 text-success",
                                                         g === "neutro" &&
@@ -524,12 +524,12 @@ export function AssetList({
                                                 <Tooltip.Content
                                                   side="bottom"
                                                   sideOffset={4}
-                                                  className="z-50 rounded-xl bg-card shadow-card px-3 py-2 text-xs shadow-lg animate-in fade-in-0 zoom-in-95"
+                                                  className="z-50 rounded-xl bg-elevated px-3 py-2 text-xs shadow-popover animate-in fade-in-0 zoom-in-95"
                                                 >
                                                   <p className="font-semibold text-foreground mb-1">Preço Justo — Graham</p>
                                                   <p className="text-label-2 mb-1.5">Focado em <span className="text-foreground font-medium">valor</span>. Estima o preço justo com base no lucro e patrimônio da empresa. Comprar abaixo desse valor significa pagar menos do que a empresa vale — margem de segurança para valorização.</p>
-                                                  <p className="text-label-2 mb-0.5 text-[11px]">Fórmula: √(22,5 × LPA × VPA)</p>
-                                                  <p className="text-label-2/60 text-[10px]">Ex: LPA R$ 4,00 · VPA R$ 20,00 → √(22,5 × 4 × 20) = R$ 42,43
+                                                  <p className="text-label-2 mb-0.5 text-xs">Fórmula: √(22,5 × LPA × VPA)</p>
+                                                  <p className="text-label-2/60 text-2xs">Ex: LPA R$ 4,00 · VPA R$ 20,00 → √(22,5 × 4 × 20) = R$ 42,43
                                                   </p>
                                                   <Tooltip.Arrow className="fill-border" />
                                                 </Tooltip.Content>

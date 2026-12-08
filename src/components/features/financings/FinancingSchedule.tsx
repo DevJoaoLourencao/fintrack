@@ -142,9 +142,9 @@ export function FinancingSchedule({
                     key={row.id}
                     className={clsx('transition-colors hover:bg-fill-2/40', row.paid && 'opacity-60')}
                   >
-                    <td className="px-3 py-2 tabular-nums text-label-2">{row.number}</td>
+                    <td className="px-3 py-2 tabular text-label-2">{row.number}</td>
                     <td className="px-3 py-2">
-                      <span className={clsx('tabular-nums', overdue ? 'font-medium text-danger' : 'text-foreground')}>
+                      <span className={clsx('tabular', overdue ? 'font-medium text-danger' : 'text-foreground')}>
                         {formatDateShort(row.due_date)}
                       </span>
                       {row.paid && row.paid_at && (
@@ -153,21 +153,21 @@ export function FinancingSchedule({
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right font-medium tabular-nums text-foreground">
+                    <td className="px-3 py-2 text-right font-medium tabular text-foreground">
                       {money(row.paid ? paidValue(row) : installmentTotal(row, charges))}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-label-2">
+                    <td className="px-3 py-2 text-right tabular text-label-2">
                       {money(row.interest)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-label-2">
+                    <td className="px-3 py-2 text-right tabular text-label-2">
                       {money(row.principal)}
                     </td>
                     {charges > 0 && (
-                      <td className="px-3 py-2 text-right tabular-nums text-label-2">
+                      <td className="px-3 py-2 text-right tabular text-label-2">
                         {money(charges)}
                       </td>
                     )}
-                    <td className="px-3 py-2 text-right tabular-nums text-label-2">
+                    <td className="px-3 py-2 text-right tabular text-label-2">
                       {money(row.balance_after)}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -236,7 +236,7 @@ export function FinancingSchedule({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">
                     {money(a.amount)}
-                    <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                    <span className="ml-2 rounded-sm bg-primary/15 px-1.5 py-0.5 text-2xs font-semibold text-primary">
                       {AMORTIZATION_EFFECT_LABELS[a.effect]}
                     </span>
                   </p>

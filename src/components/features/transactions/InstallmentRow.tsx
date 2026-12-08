@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PaidToggle } from '@/components/ui/PaidToggle'
 import { clsx } from 'clsx'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Select from '@radix-ui/react-select'
@@ -157,7 +158,7 @@ function EditDialog({ open, onOpenChange, item }: EditDialogProps) {
                     </button>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[11px] text-label-2">
+                <p className="mt-1.5 text-xs text-label-2">
                   {scope === 'forward'
                     ? isRecurring
                       ? 'Altera as parcelas em aberto daqui pra frente e passa a ser o novo valor mensal.'
@@ -215,15 +216,12 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
         <div className="flex items-center gap-4">
         {/* Paid toggle */}
         {hidePaidToggle ? (
-          <span className="h-5 w-5 flex-shrink-0" />
+          <span className="h-[22px] w-[22px] flex-shrink-0" />
         ) : (
-          <button
-            className={clsx(
-              'h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
-              item.paid ? 'border-success/40 bg-success' : 'border-muted-foreground'
-            )}
-            onClick={() => toggle.mutate({ id: item.id, paid: !item.paid })}
-            aria-label={item.paid ? 'Marcar como pendente' : 'Marcar como pago'}
+          <PaidToggle
+            paid={item.paid}
+            onToggle={() => toggle.mutate({ id: item.id, paid: !item.paid })}
+            label={item.paid ? 'Marcar como pendente' : 'Marcar como pago'}
           />
         )}
 
@@ -280,7 +278,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
                   dialog opens makes Radix fight over focus and can leave the page
                   with pointer-events disabled. */}
               <DropdownMenu.Item
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                 onSelect={(e) => {
                   e.preventDefault()
                   setEditOpen(true)
@@ -290,7 +288,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
                 Editar
               </DropdownMenu.Item>
               <DropdownMenu.Item
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none data-[highlighted]:bg-danger/12"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                 onSelect={(e) => {
                   e.preventDefault()
                   setDeleteOpen(true)

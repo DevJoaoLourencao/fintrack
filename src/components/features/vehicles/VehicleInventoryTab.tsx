@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { PlusIcon, DotsHorizontalIcon, Pencil1Icon, TrashIcon, MagnifyingGlassIcon } from '@radix-ui/react-icons'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { clsx } from 'clsx'
@@ -43,37 +44,33 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {/* Search — grows, wraps alone on very small screens */}
         <div className="relative flex-1 min-w-[160px]">
-          <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-label-2" />
+          <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-label-3" />
           <input
             type="text"
             placeholder="Buscar veículo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg bg-fill pl-8 pr-3 py-2 text-sm text-foreground placeholder:text-label-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
+            className="w-full rounded-lg bg-fill py-2 pl-8 pr-3 text-base text-foreground placeholder:text-label-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35"
           />
         </div>
 
         {/* Filters + Add — group stays together, wraps as a unit */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="flex rounded-lg border border-border overflow-hidden">
-            {(['all', 'moto', 'carro'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={clsx(
-                  'px-3 py-2 text-xs font-medium transition-colors',
-                  categoryFilter === cat
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-background text-label-2 hover:text-foreground'
-                )}
-              >
-                {cat === 'all' ? 'Todos' : cat === 'moto' ? 'Motos' : 'Carros'}
-              </button>
-            ))}
-          </div>
-          <Button onClick={() => setAddOpen(true)} className="gap-1.5 px-3 py-1.5 text-sm">
-            <PlusIcon className="h-4 w-4" /> Adicionar
+          <SegmentedControl
+            aria-label="Filtrar por tipo"
+            size="sm"
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            className="w-auto min-w-[13rem]"
+            segments={[
+              { value: 'all', label: 'Todos' },
+              { value: 'moto', label: 'Motos' },
+              { value: 'carro', label: 'Carros' },
+            ]}
+          />
+          <Button onClick={() => setAddOpen(true)}>
+            <PlusIcon className="h-4 w-4" />
+            Adicionar
           </Button>
         </div>
       </div>
@@ -112,7 +109,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-foreground truncate">{v.name}</p>
                       <span className={clsx(
-                        'flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+                        'flex-shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-semibold',
                         v.category === 'moto'
                           ? 'bg-primary/15 text-primary'
                           : 'bg-primary/10 text-primary'
@@ -147,15 +144,15 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                       >
                         <DropdownMenu.Item
                           onSelect={() => setEditVehicle(v)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                         >
                           <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                           Editar
                         </DropdownMenu.Item>
-                        <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                        <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                         <DropdownMenu.Item
                           onSelect={() => setConfirmRemoveId(v.id)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                         >
                           <TrashIcon className="h-3.5 w-3.5" />
                           Excluir
@@ -165,7 +162,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                   </DropdownMenu.Root>
                 </div>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                  <span className="text-sm font-semibold tabular text-foreground">
                     {maskMoney(v.purchase_price, hideValues)}
                   </span>
                   <button
@@ -184,7 +181,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-foreground truncate">{v.name}</p>
                     <span className={clsx(
-                      'flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+                      'flex-shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-semibold',
                       v.category === 'moto'
                         ? 'bg-primary/15 text-primary'
                         : 'bg-primary/10 text-primary'
@@ -202,7 +199,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                  <span className="text-sm font-semibold tabular text-foreground">
                     {maskMoney(v.purchase_price, hideValues)}
                   </span>
                   <button
@@ -230,15 +227,15 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                       >
                         <DropdownMenu.Item
                           onSelect={() => setEditVehicle(v)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                         >
                           <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                           Editar
                         </DropdownMenu.Item>
-                        <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                        <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                         <DropdownMenu.Item
                           onSelect={() => setConfirmRemoveId(v.id)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                         >
                           <TrashIcon className="h-3.5 w-3.5" />
                           Excluir
@@ -255,7 +252,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
           {/* Total */}
           <div className="flex items-center justify-between px-4 py-3">
             <span className="text-sm font-medium text-foreground">Total investido</span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">
+            <span className="text-sm font-semibold tabular text-foreground">
               {maskMoney(total, hideValues)}
             </span>
           </div>

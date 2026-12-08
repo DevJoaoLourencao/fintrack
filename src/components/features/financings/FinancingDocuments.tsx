@@ -138,7 +138,7 @@ export function FinancingDocuments({ financingId, documents }: Props) {
                 <p className="text-xs text-label-2">
                   <span
                     className={clsx(
-                      'mr-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+                      'mr-1.5 rounded-full px-1.5 py-0.5 text-2xs font-semibold',
                       CATEGORY_STYLES[doc.category]
                     )}
                   >

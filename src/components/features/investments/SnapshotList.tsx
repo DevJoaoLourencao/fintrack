@@ -105,7 +105,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                       </p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         {s.usd_rate != null && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-label-2">
+                          <span className="inline-flex items-center gap-1 rounded-sm bg-fill-2 px-1.5 py-0.5 text-xs text-label-2">
                             <span className="font-medium text-foreground">USD</span>
                             {formatCurrency(s.usd_rate)}
                           </span>
@@ -117,7 +117,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                     </div>
 
                     <div className="flex flex-shrink-0 items-center gap-1">
-                      <span className="text-base font-bold tabular-nums text-foreground">
+                      <span className="text-base font-bold tabular text-foreground">
                         {maskMoney(total, hideValues)}
                       </span>
 
@@ -153,15 +153,15 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                           >
                             <DropdownMenu.Item
                               onSelect={() => setEditSnapshot(s)}
-                              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                              className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                             >
                               <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                               Editar
                             </DropdownMenu.Item>
-                            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                            <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                             <DropdownMenu.Item
                               onSelect={() => setConfirmDelete(s)}
-                              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                              className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                             >
                               <TrashIcon className="h-3.5 w-3.5" />
                               Excluir
@@ -196,7 +196,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                           <div key={c.key} className="flex items-center gap-1.5 min-w-0">
                             <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                             <span className="truncate text-xs text-label-2">{c.label}</span>
-                            <span className="ml-auto flex-shrink-0 tabular-nums text-xs font-medium text-foreground">
+                            <span className="ml-auto flex-shrink-0 tabular text-xs font-medium text-foreground">
                               {pct.toFixed(0)}%
                             </span>
                           </div>
@@ -209,14 +209,14 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                 {/* Expanded: individual assets */}
                 {hasItems && isExpanded && (
                   <div className="border-t border-separator">
-                    <p className="px-4 pt-2.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wide text-label-2">
+                    <p className="px-4 pt-2.5 pb-0.5 text-sm text-label-3">
                       Ativos no momento do snapshot
                     </p>
-                    <p className="px-4 pb-1.5 text-[11px] text-label-2/70">
+                    <p className="px-4 pb-1.5 text-xs text-label-3">
                       Composição da captura original. Editar o snapshot altera apenas os totais por
                       categoria — esta lista continua refletindo a carteira do momento do registro.
                     </p>
-                    <div className="divide-y divide-separator/60">
+                    <div className="divide-y divide-separator">
                       {items.map((item) => {
                         const cat = CATEGORIES[item.category]
                         const isUsd = item.currency === 'USD'
@@ -232,7 +232,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                                 )}
                                 <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
                                 {isUsd && (
-                                  <span className="rounded px-1 py-0.5 text-[10px] font-semibold bg-primary/10 text-primary">
+                                  <span className="rounded px-1 py-0.5 text-2xs font-semibold bg-primary/10 text-primary">
                                     USD
                                   </span>
                                 )}
@@ -242,12 +242,12 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                                   <span className="text-xs text-label-2">{cat.label}</span>
                                 )}
                                 {item.quantity != null && (
-                                  <span className="text-xs text-label-2 tabular-nums">
+                                  <span className="text-xs text-label-2 tabular">
                                     · {item.quantity % 1 === 0 ? item.quantity.toFixed(0) : item.quantity.toFixed(2)} unid.
                                   </span>
                                 )}
                                 {item.avg_price != null && (
-                                  <span className="text-xs text-label-2 tabular-nums">
+                                  <span className="text-xs text-label-2 tabular">
                                     PM {isUsd ? formatUsd(item.avg_price) : formatCurrency(item.avg_price)}
                                   </span>
                                 )}
@@ -255,7 +255,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                                   const price = item.market_price ?? (item.quantity && item.quantity > 0 ? item.amount / item.quantity : null)
                                   if (price == null) return null
                                   return (
-                                    <span className="text-xs text-label-2 tabular-nums">
+                                    <span className="text-xs text-label-2 tabular">
                                       · cot. {isUsd ? formatUsd(price) : formatCurrency(price)}
                                     </span>
                                   )
@@ -267,7 +267,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                                   const pct = cost > 0 ? ((current - cost) / cost) * 100 : null
                                   if (pct === null) return null
                                   return (
-                                    <span className={`text-xs tabular-nums font-medium ${pct >= 0 ? 'text-success' : 'text-danger'}`}>
+                                    <span className={`text-xs tabular font-medium ${pct >= 0 ? 'text-success' : 'text-danger'}`}>
                                       {pct >= 0 ? '+' : ''}{pct.toFixed(1)}%
                                     </span>
                                   )
@@ -276,20 +276,20 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
                             </div>
                             <div className="flex-shrink-0 text-right">
                               {hideValues ? (
-                                <p className="text-sm tabular-nums font-medium text-foreground">{HIDDEN_VALUE}</p>
+                                <p className="text-sm tabular font-medium text-foreground">{HIDDEN_VALUE}</p>
                               ) : isUsd ? (
                                 <>
-                                  <p className="text-sm tabular-nums font-medium text-foreground">
+                                  <p className="text-sm tabular font-medium text-foreground">
                                     {formatUsd(item.amount)}
                                   </p>
                                   {s.usd_rate && (
-                                    <p className="text-xs tabular-nums text-label-2">
+                                    <p className="text-xs tabular text-label-2">
                                       ≈ {formatCurrency(item.amount * s.usd_rate)}
                                     </p>
                                   )}
                                 </>
                               ) : (
-                                <p className="text-sm tabular-nums font-medium text-foreground">
+                                <p className="text-sm tabular font-medium text-foreground">
                                   {formatCurrency(item.amount)}
                                 </p>
                               )}

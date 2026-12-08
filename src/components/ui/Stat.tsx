@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 
 export interface StatProps {
   label: string
@@ -71,9 +71,17 @@ export function Stat({ label, value, sub, tone, dot, loading, warning, children 
 }
 
 /**
- * The island a row of `Stat`s sits in. The hairlines between cells are drawn
- * by the grid's own gap showing the background through, which keeps them
- * perfectly aligned however the cells wrap.
+ * The island a row of `Stat`s sits in.
+ *
+ * The hairlines between cells are the grid's own 1px gap showing the
+ * separator colour behind it — one rule, and it stays aligned however the
+ * cells wrap, which per-cell borders do not.
+ *
+ * The catch is the last row: five cells in a three-column grid leave a hole,
+ * and the hole shows the separator colour as a solid block. So the children
+ * are padded with blank cells up to a full row. The padding target is six for
+ * a three-column grid because that layout is two columns on a phone, and six
+ * is the first count that fills both.
  */
 export function StatRow({
   children,
@@ -90,19 +98,23 @@ export function StatRow({
     4: 'grid-cols-2 lg:grid-cols-4',
   }[columns]
 
+  const cells = Children.toArray(children).filter(Boolean)
+  const step = columns === 3 ? 6 : columns
+  const missing = (step - (cells.length % step)) % step
+
   return (
     <div
       className={clsx(
         'grid gap-px overflow-hidden rounded-2xl bg-separator shadow-card',
-        // Each cell paints the card colour; the 1px grid gap left between
-        // them shows the separator underneath. One rule, no per-cell borders
-        // to get wrong at the wrap points.
         '[&>*]:bg-card',
         cols,
         className
       )}
     >
-      {children}
+      {cells}
+      {Array.from({ length: missing }, (_, i) => (
+        <div key={`pad-${i}`} aria-hidden />
+      ))}
     </div>
   )
 }

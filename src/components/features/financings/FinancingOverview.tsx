@@ -14,7 +14,7 @@ function Row({ label, value, muted }: { label: string; value: string; muted?: bo
   return (
     <div className="flex items-baseline justify-between gap-3 py-2">
       <span className="text-xs text-label-2">{label}</span>
-      <span className={clsx('text-sm tabular-nums', muted ? 'text-label-2' : 'font-medium text-foreground')}>
+      <span className={clsx('text-sm tabular', muted ? 'text-label-2' : 'font-medium text-foreground')}>
         {value}
       </span>
     </div>

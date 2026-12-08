@@ -410,7 +410,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                             <strong className="text-foreground">{formatCurrency(installmentAmount)}</strong>
                             {' '}· Total {formatCurrency(watchedAmount)}
                             <br />
-                            <span className="text-[11px]">
+                            <span className="text-xs">
                               Cada parcela aparece automaticamente no mês de vencimento.
                             </span>
                           </>

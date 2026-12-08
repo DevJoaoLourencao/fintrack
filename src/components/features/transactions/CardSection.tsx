@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/Button";
+import { PaidToggle } from '@/components/ui/PaidToggle'
+import { Badge } from '@/components/ui/Badge'
 import { Sheet } from '@/components/ui/Sheet'
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import type { Card, Invoice, RichInstallment } from "@/domain";
@@ -190,34 +192,18 @@ function CardRow({
       <div className="flex items-center gap-2 px-4 py-3">
         {/* Paid toggle */}
         {items.length > 0 ? (
-          <button
-            type="button"
-            className={clsx(
-              "h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40",
-              isPaid
-                ? "border-success/40 bg-success"
-                : "border-muted-foreground",
-              isPending && "cursor-wait opacity-50",
-            )}
-            onClick={onTogglePaid}
-            aria-label={
-              isPaid ? "Marcar como não paga" : "Marcar fatura como paga"
-            }
+          <PaidToggle
+            paid={isPaid}
+            pending={isPending}
+            onToggle={onTogglePaid}
+            label={isPaid ? "Marcar como não paga" : "Marcar fatura como paga"}
           />
         ) : invoice ? (
-          <button
-            type="button"
-            className={clsx(
-              "h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40",
-              invoice.paid
-                ? "border-success/40 bg-success"
-                : "border-muted-foreground",
-              togglePaidPending && "cursor-wait opacity-50",
-            )}
-            onClick={onTogglePaid}
-            aria-label={
-              invoice.paid ? "Marcar como não paga" : "Marcar como paga"
-            }
+          <PaidToggle
+            paid={invoice.paid}
+            pending={togglePaidPending}
+            onToggle={onTogglePaid}
+            label={invoice.paid ? "Marcar como não paga" : "Marcar como paga"}
           />
         ) : (
           <span className="h-5 w-5 flex-shrink-0" />
@@ -239,9 +225,7 @@ function CardRow({
               ···· {card.last_four}
             </span>
             {card.due_day && (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-label-2">
-                vence dia {card.due_day}
-              </span>
+              <Badge tone="muted">vence dia {card.due_day}</Badge>
             )}
           </div>
           {items.length > 0 && (
@@ -254,17 +238,13 @@ function CardRow({
         {/* Right: total + status badge */}
         {displayTotal > 0 && (
           <div className="flex-shrink-0 text-right">
-            <p className="text-sm font-semibold tabular-nums text-foreground">
+            <p className="text-sm font-semibold tabular text-foreground">
               {maskMoney(displayTotal, hideValues)}
             </p>
             {isPaid ? (
-              <span className="inline-flex items-center rounded-full bg-success px-1.5 py-0.5 text-[11px] font-medium text-success dark:bg-success/40 dark:text-success">
-                Paga
-              </span>
+              <Badge tone="success">Paga</Badge>
             ) : items.length > 0 || !!invoice ? (
-              <span className="inline-flex items-center rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-medium text-warning dark:bg-warning/40 dark:text-warning">
-                Pendente
-              </span>
+              <Badge tone="warning">Pendente</Badge>
             ) : null}
           </div>
         )}
@@ -326,7 +306,7 @@ function CardRow({
                   Outros lançamentos
                 </p>
               </div>
-              <p className="flex-shrink-0 text-sm font-semibold tabular-nums text-label-2">
+              <p className="flex-shrink-0 text-sm font-semibold tabular text-label-2">
                 {maskMoney(outrosValue, hideValues)}
               </p>
               <span className="h-7 w-7 flex-shrink-0" />
@@ -413,7 +393,7 @@ export function CardSection({ month, cardItems }: CardSectionProps) {
           Cartões
         </p>
         {sectionTotal > 0 && (
-          <span className="text-xs font-medium tabular-nums text-label-2">
+          <span className="text-xs font-medium tabular text-label-2">
             {maskMoney(sectionTotal, hideValues)}
           </span>
         )}

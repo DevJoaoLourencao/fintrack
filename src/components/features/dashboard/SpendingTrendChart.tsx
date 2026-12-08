@@ -13,7 +13,7 @@ export function SpendingTrendChart() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-card shadow-card p-4 flex items-center justify-center h-[280px] shadow-raised">
+      <div className="rounded-2xl bg-card shadow-card p-4 flex items-center justify-center h-[280px]">
         <div className="h-4 w-24 bg-muted animate-pulse rounded" />
       </div>
     )
@@ -21,7 +21,7 @@ export function SpendingTrendChart() {
 
   if (chartData.length === 0) {
     return (
-      <div className="rounded-2xl bg-card shadow-card p-4 flex flex-col h-[280px] shadow-raised">
+      <div className="rounded-2xl bg-card shadow-card p-4 flex flex-col h-[280px]">
         <p className="text-sm font-medium text-foreground mb-3">Tendência (últimos 6 meses)</p>
         <div className="flex flex-1 items-center justify-center">
           <p className="text-sm text-label-2">Sem lançamentos nos últimos 6 meses.</p>
@@ -31,7 +31,7 @@ export function SpendingTrendChart() {
   }
 
   return (
-    <div className="rounded-2xl bg-card shadow-card p-4 shadow-raised">
+    <div className="rounded-2xl bg-card p-4 shadow-card">
       <p className="text-sm font-medium text-foreground mb-3">Tendência (últimos 6 meses)</p>
       <div style={{ height: 240 }}>
         <ResponsiveContainer width="100%" height="100%">

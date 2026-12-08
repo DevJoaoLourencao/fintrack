@@ -1,10 +1,19 @@
 import { clsx } from 'clsx'
 import { useUpcomingInstallments } from '@/hooks/useInstallments'
-import { formatDate, todayISO } from '@/lib/dateUtils'
+import { formatDateShort, todayISO } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 import { maskMoney } from '@/lib/money'
+import { Badge } from '@/components/ui/Badge'
 
-
+/**
+ * What is due next.
+ *
+ * The overdue rows used to say so three times over — a red date, a red
+ * "ATRASADO" chip in caps, and a red amount — which left the widget looking
+ * like an error state whenever anything slipped. One chip says it now, and
+ * the date beside it carries the colour only because that is the fact that
+ * changed.
+ */
 export function UpcomingBills() {
   const { hideValues } = useHideValuesStore()
   const today = todayISO()
@@ -12,61 +21,53 @@ export function UpcomingBills() {
   const overdueCount = items.filter((item) => item.due_date < today).length
 
   return (
-    <div className="rounded-2xl bg-card shadow-card p-4 shadow-raised">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-foreground">Próximas contas</p>
+    <div className="rounded-2xl bg-card p-4 shadow-card">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <p className="text-base font-semibold text-foreground">Próximas contas</p>
         {!isLoading && overdueCount > 0 && (
-          <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger">
+          <Badge tone="danger">
             {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'}
-          </span>
+          </Badge>
         )}
       </div>
 
       {isLoading && (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-3 py-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex justify-between animate-pulse">
-              <div className="h-4 w-40 bg-muted rounded" />
-              <div className="h-4 w-20 bg-muted rounded" />
+            <div key={i} className="flex animate-pulse justify-between">
+              <div className="h-4 w-40 rounded bg-fill-2" />
+              <div className="h-4 w-20 rounded bg-fill-2" />
             </div>
           ))}
         </div>
       )}
 
       {!isLoading && items.length === 0 && (
-        <p className="text-sm text-label-2 text-center py-4">
-          Nenhum lançamento pendente.
-        </p>
+        <p className="py-6 text-center text-base text-label-3">Nada em aberto.</p>
       )}
 
       {!isLoading && items.length > 0 && (
-        <ul className="space-y-2">
+        <ul>
           {items.map((item) => {
             const isOverdue = item.due_date < today
             return (
-              <li key={item.id} className="flex items-center justify-between py-1">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={clsx(
-                      'text-xs font-medium flex-shrink-0',
-                      isOverdue ? 'text-danger' : 'text-label-2'
-                    )}
-                  >
-                    {formatDate(item.due_date)}
-                  </span>
-                  <p className="text-sm text-foreground truncate">{item.transaction.description}</p>
-                  {isOverdue && (
-                    <span className="flex-shrink-0 rounded-full bg-danger/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-danger">
-                      Atrasado
-                    </span>
-                  )}
-                </div>
+              <li
+                key={item.id}
+                className="flex items-center gap-3 border-b border-separator py-2.5 last:border-b-0"
+              >
                 <span
                   className={clsx(
-                    'text-sm font-semibold tabular-nums flex-shrink-0 ml-3',
-                    isOverdue ? 'text-danger' : 'text-foreground'
+                    'tabular w-[3.25rem] flex-shrink-0 text-sm',
+                    isOverdue ? 'text-danger' : 'text-label-3'
                   )}
                 >
+                  {formatDateShort(item.due_date)}
+                </span>
+                <p className="min-w-0 flex-1 truncate text-base text-foreground">
+                  {item.transaction.description}
+                </p>
+                {isOverdue && <Badge tone="danger">Atrasado</Badge>}
+                <span className="tabular flex-shrink-0 text-base text-label-2">
                   {maskMoney(item.amount, hideValues)}
                 </span>
               </li>

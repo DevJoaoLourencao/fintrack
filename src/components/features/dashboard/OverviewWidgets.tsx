@@ -18,7 +18,7 @@ const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
 
 function PartialWarning() {
   return (
-    <p className="text-[11px] leading-tight text-warning">
+    <p className="text-xs leading-tight text-warning">
       {PARTIAL_WARNING}
     </p>
   );
@@ -37,7 +37,7 @@ function WidgetCard({
 }) {
   const navigate = useNavigate();
   return (
-    <div className="rounded-2xl bg-card shadow-card p-4 flex flex-col gap-3 shadow-raised transition-shadow hover:shadow-popover">
+    <div className="rounded-2xl bg-card shadow-card p-4 flex flex-col gap-3 transition-shadow hover:shadow-popover">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {to && (
@@ -52,9 +52,9 @@ function WidgetCard({
       </div>
       {isLoading ? (
         <div className="space-y-2">
-          <div className="h-5 w-32 animate-pulse rounded bg-muted" />
-          <div className="h-3 w-20 animate-pulse rounded bg-muted" />
-          <div className="h-3 w-28 animate-pulse rounded bg-muted" />
+          <div className="h-5 w-32 animate-pulse rounded-md bg-fill" />
+          <div className="h-3 w-20 animate-pulse rounded-md bg-fill" />
+          <div className="h-3 w-28 animate-pulse rounded-md bg-fill" />
         </div>
       ) : (
         children
@@ -87,7 +87,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
     <WidgetCard title="Investimentos" to="/investimentos" isLoading={isLoading}>
       <div>
         <p className="text-xs text-label-2">Patrimônio total</p>
-        <p className="text-xl font-bold tabular-nums text-foreground">
+        <p className="text-xl font-bold tabular text-foreground">
           {maskMoney(total, hideValues)}
         </p>
         {incomplete && <PartialWarning />}
@@ -112,10 +112,10 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs tabular-nums text-foreground">
+                      <span className="text-xs tabular text-foreground">
                         {maskMoney(cat.value, hideValues)}
                       </span>
-                      <span className="text-xs font-semibold tabular-nums text-label-2 w-8 text-right">
+                      <span className="text-xs font-semibold tabular text-label-2 w-8 text-right">
                         {pct.toFixed(0)}%
                       </span>
                     </div>
@@ -165,7 +165,7 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
       {/* Em estoque — destaque principal */}
       <div>
         <p className="text-xs text-label-2">Em estoque</p>
-        <p className="text-xl font-bold tabular-nums text-foreground">
+        <p className="text-xl font-bold tabular text-foreground">
           {maskMoney(totalInvested, hideValues)}
         </p>
         <p className="text-xs text-label-2">
@@ -179,7 +179,7 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <p className="text-xs text-label-2">A receber</p>
-          <p className="text-sm font-bold tabular-nums text-foreground">
+          <p className="text-sm font-bold tabular text-foreground">
             {maskMoney(totalReceivable, hideValues)}
           </p>
           <p className="text-xs text-label-2">
@@ -190,7 +190,7 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
           <p className="text-xs text-label-2">Lucro realizado</p>
           <p
             className={clsx(
-              "text-sm font-bold tabular-nums",
+              "text-sm font-bold tabular",
               completed.length === 0
                 ? "text-foreground"
                 : totalProfit >= 0
@@ -238,7 +238,7 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
     <WidgetCard title="Meus Bens" to="/bens" isLoading={isLoading}>
       <div>
         <p className="text-xs text-label-2">Valor total dos bens</p>
-        <p className="text-xl font-bold tabular-nums text-foreground">
+        <p className="text-xl font-bold tabular text-foreground">
           {maskMoney(total, hideValues)}
         </p>
         <p className="text-xs text-label-2">
@@ -265,10 +265,10 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs tabular-nums text-foreground">
+                      <span className="text-xs tabular text-foreground">
                         {maskMoney(cat.value, hideValues)}
                       </span>
-                      <span className="text-xs font-semibold tabular-nums text-label-2 w-8 text-right">
+                      <span className="text-xs font-semibold tabular text-label-2 w-8 text-right">
                         {pct.toFixed(0)}%
                       </span>
                     </div>
@@ -330,7 +330,7 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
     <WidgetCard title="Patrimônio Total" isLoading={isLoading}>
       <div>
         <p className="text-xs text-label-2">Total consolidado</p>
-        <p className="text-xl font-bold tabular-nums text-foreground">
+        <p className="text-xl font-bold tabular text-foreground">
           {maskMoney(totalGeral, hideValues)}
         </p>
         {isPartial && <PartialWarning />}
@@ -349,7 +349,7 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
                   <div className="flex items-center justify-between mb-0.5">
                     <span className="text-xs text-label-2">{l.label}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs tabular-nums text-foreground">
+                      <span className="text-xs tabular text-foreground">
                         {maskMoney(l.value, hideValues)}
                       </span>
                       <span className="text-xs font-semibold text-label-2 w-8 text-right">

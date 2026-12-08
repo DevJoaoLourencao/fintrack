@@ -57,7 +57,7 @@ export function PersonalAssetList({ assets, isLoading }: Props) {
           <div className="rounded-2xl bg-card shadow-card px-4 py-3 flex items-center justify-between">
             <div>
               <p className="text-xs text-label-2">Valor total dos bens</p>
-              <p className="text-xl font-bold tabular-nums text-foreground">{maskMoney(total, hideValues)}</p>
+              <p className="text-xl font-bold tabular text-foreground">{maskMoney(total, hideValues)}</p>
               <p className="text-xs text-label-2">{assets.length} {assets.length === 1 ? 'bem' : 'bens'}</p>
             </div>
             {/* Stacked bar */}
@@ -79,7 +79,7 @@ export function PersonalAssetList({ assets, isLoading }: Props) {
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
                 <p className="text-sm font-medium text-label-2">{cat.label}</p>
-                <span className="ml-auto text-xs tabular-nums text-label-2">{maskMoney(cat.value, hideValues)}</span>
+                <span className="ml-auto text-xs tabular text-label-2">{maskMoney(cat.value, hideValues)}</span>
               </div>
 
               <div className="rounded-2xl bg-card shadow-card divide-y divide-separator">
@@ -103,7 +103,7 @@ export function PersonalAssetList({ assets, isLoading }: Props) {
                       {a.notes && <p className="text-xs italic text-label-2">{a.notes}</p>}
                     </div>
 
-                    <span className="flex-shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                    <span className="flex-shrink-0 text-sm font-semibold tabular text-foreground">
                       {maskMoney(effectiveValue(a), hideValues)}
                     </span>
 
@@ -125,15 +125,15 @@ export function PersonalAssetList({ assets, isLoading }: Props) {
                         >
                           <DropdownMenu.Item
                             onSelect={() => setEditAsset(a)}
-                            className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                            className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                           >
                             <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                             Editar
                           </DropdownMenu.Item>
-                          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                          <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                           <DropdownMenu.Item
                             onSelect={() => setConfirmDelete(a)}
-                            className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                            className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
                             Excluir

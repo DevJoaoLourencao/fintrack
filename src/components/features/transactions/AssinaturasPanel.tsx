@@ -29,12 +29,12 @@ export function AssinaturasPanel({ items }: AssinaturasPanelProps) {
       >
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-foreground">Assinaturas Ativas</span>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-label-2">
+          <span className="rounded-sm bg-fill-2 px-1.5 py-0.5 text-xs text-label-2">
             {items.length}
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold tabular-nums text-foreground">
+          <span className="text-sm font-semibold tabular text-foreground">
             {fmt(monthlyTotal)}<span className="ml-1 text-xs font-normal text-label-2">/mês</span>
           </span>
           {collapsed
@@ -58,7 +58,7 @@ export function AssinaturasPanel({ items }: AssinaturasPanelProps) {
                   </p>
                   <div className="mt-0.5 flex items-center gap-2">
                     <span
-                      className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-medium text-white"
+                      className="inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium text-white"
                       style={{ backgroundColor: item.category.color }}
                     >
                       {item.category.name}
@@ -73,10 +73,10 @@ export function AssinaturasPanel({ items }: AssinaturasPanelProps) {
 
                 {/* Amount */}
                 <div className="flex-shrink-0 text-right">
-                  <p className="text-sm font-semibold tabular-nums text-foreground">
+                  <p className="text-sm font-semibold tabular text-foreground">
                     {fmt(item.amount)}
                   </p>
-                  <p className="text-[11px] text-label-2 tabular-nums">
+                  <p className="text-xs text-label-2 tabular">
                     {fmt(item.amount * 12)}/ano
                   </p>
                 </div>
@@ -88,11 +88,11 @@ export function AssinaturasPanel({ items }: AssinaturasPanelProps) {
           <div className="flex items-center justify-between border-t border-separator px-4 py-3">
             <div className="space-y-0.5">
               <p className="text-xs text-label-2">Total mensal</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{fmt(monthlyTotal)}</p>
+              <p className="text-sm font-semibold tabular text-foreground">{fmt(monthlyTotal)}</p>
             </div>
             <div className="text-right space-y-0.5">
               <p className="text-xs text-label-2">Projeção anual</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{fmt(annualTotal)}</p>
+              <p className="text-sm font-semibold tabular text-foreground">{fmt(annualTotal)}</p>
             </div>
           </div>
         </div>

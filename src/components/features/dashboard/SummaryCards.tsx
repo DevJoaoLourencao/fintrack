@@ -1,5 +1,5 @@
+import { Stat, StatRow } from '@/components/ui/Stat'
 import { maskMoney } from '@/lib/money'
-
 
 interface SummaryCardsProps {
   totalGasto: number
@@ -9,45 +9,34 @@ interface SummaryCardsProps {
   hideValues?: boolean
 }
 
-interface TileProps {
-  label: string
-  value: number
-  valueClass: string
-  accentClass: string
-  hideValues: boolean
-}
-
-function Tile({ label, value, valueClass, accentClass, hideValues }: TileProps) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl bg-card shadow-card px-5 py-5 shadow-raised">
-      <div className={`absolute inset-y-0 left-0 w-[3px] ${accentClass}`} />
-      <p className="text-xs font-semibold uppercase tracking-wider text-label-2">{label}</p>
-      <p className={`mt-2 text-2xl font-bold ${valueClass}`}>
-        {maskMoney(value, hideValues)}
-      </p>
-    </div>
-  )
-}
-
-export function SummaryCards({ totalGasto, totalPago, totalPendente, isLoading, hideValues = false }: SummaryCardsProps) {
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="relative overflow-hidden rounded-2xl bg-card shadow-card px-5 py-5 shadow-raised animate-pulse">
-            <div className="mb-3 h-3 w-24 rounded bg-muted" />
-            <div className="h-7 w-32 rounded bg-muted" />
-          </div>
-        ))}
-      </div>
-    )
-  }
+/**
+ * The month in three figures.
+ *
+ * It used to be three separate cards, each with a 3px coloured bar down its
+ * left edge and its number painted to match. Two devices saying the same
+ * thing, and a row that read as a traffic light before it read as money.
+ * Now it is one island split by hairlines, and colour is spent only where it
+ * carries meaning: paid is a gain, pending is something still owed.
+ */
+export function SummaryCards({
+  totalGasto,
+  totalPago,
+  totalPendente,
+  isLoading,
+  hideValues = false,
+}: SummaryCardsProps) {
+  const money = (v: number) => maskMoney(v, hideValues)
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <Tile label="Total gasto"    value={totalGasto}    valueClass="text-foreground" accentClass="bg-primary" hideValues={hideValues} />
-      <Tile label="Total pago"     value={totalPago}     valueClass="text-success"    accentClass="bg-success" hideValues={hideValues} />
-      <Tile label="Total pendente" value={totalPendente} valueClass="text-warning"    accentClass="bg-warning" hideValues={hideValues} />
-    </div>
+    <StatRow columns={3}>
+      <Stat label="Total gasto" value={money(totalGasto)} loading={isLoading} />
+      <Stat label="Total pago" value={money(totalPago)} tone="green" loading={isLoading} />
+      <Stat
+        label="Total pendente"
+        value={money(totalPendente)}
+        tone={totalPendente > 0 ? 'red' : undefined}
+        loading={isLoading}
+      />
+    </StatRow>
   )
 }

@@ -307,7 +307,7 @@ export function Layout() {
       <aside
         className={clsx(
           'hidden flex-shrink-0 flex-col overflow-hidden md:flex',
-          'sidebar-surface bg-sidebar',
+          'sidebar-surface border-r border-separator bg-sidebar',
           'transition-[width] duration-300 ease-spring',
           sidebarCollapsed ? 'w-[60px]' : 'w-[232px]'
         )}

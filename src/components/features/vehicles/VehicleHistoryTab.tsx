@@ -91,7 +91,7 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
                 </div>
 
                 <span className={clsx(
-                  'flex-shrink-0 text-sm font-semibold tabular-nums',
+                  'flex-shrink-0 text-sm font-semibold tabular',
                   isProfit ? 'text-success' : 'text-danger'
                 )}>
                   {hideValues ? HIDDEN_VALUE : `${isProfit ? '+' : ''}${formatCurrency(profit)}`}
@@ -115,15 +115,15 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
                     >
                       <DropdownMenu.Item
                         onSelect={() => setEditSale(sale)}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                       >
                         <Pencil1Icon className="h-3.5 w-3.5 text-label-2" />
                         Editar
                       </DropdownMenu.Item>
-                      <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                      <DropdownMenu.Separator className="my-1 h-px bg-separator" />
                       <DropdownMenu.Item
                         onSelect={() => setConfirmDelete(sale)}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-danger outline-none hover:bg-danger/10 focus:bg-danger/10"
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-danger outline-none data-[highlighted]:bg-danger/12"
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
                         Excluir
@@ -138,16 +138,16 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
           <div className="grid grid-cols-3 divide-x divide-separator px-4 py-3">
             <div className="pr-4">
               <p className="text-xs text-label-2">Investido</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{maskMoney(totalBought, hideValues)}</p>
+              <p className="text-sm font-semibold tabular text-foreground">{maskMoney(totalBought, hideValues)}</p>
             </div>
             <div className="px-4">
               <p className="text-xs text-label-2">Recebido</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{maskMoney(totalSold, hideValues)}</p>
+              <p className="text-sm font-semibold tabular text-foreground">{maskMoney(totalSold, hideValues)}</p>
             </div>
             <div className="pl-4">
               <p className="text-xs text-label-2">Lucro total</p>
               <p className={clsx(
-                'text-sm font-semibold tabular-nums',
+                'text-sm font-semibold tabular',
                 totalProfit >= 0 ? 'text-success' : 'text-danger'
               )}>
                 {hideValues ? HIDDEN_VALUE : `${totalProfit >= 0 ? '+' : ''}${formatCurrency(totalProfit)}`}

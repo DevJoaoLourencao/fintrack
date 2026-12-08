@@ -93,7 +93,7 @@ function Steps({ current, onBack }: { current: number; onBack: () => void }) {
           <div key={label} className="flex flex-1 items-center gap-1.5">
             <div
               className={clsx(
-                'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition-colors',
+                'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-2xs font-bold transition-colors',
                 i < current ? 'bg-primary text-white'
                   : i === current ? 'bg-primary/15 text-primary ring-2 ring-primary/30'
                   : 'bg-muted text-label-2'
@@ -287,7 +287,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                             <span className={clsx('text-xs font-medium', active ? 'text-primary' : 'text-foreground')}>
                               {label}
                             </span>
-                            <span className="text-[10px] leading-tight text-label-2">{hint}</span>
+                            <span className="text-2xs leading-tight text-label-2">{hint}</span>
                           </button>
                         )
                       })}
@@ -426,7 +426,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                                 type="button"
                                 onClick={() => field.onChange(unit)}
                                 className={clsx(
-                                  'flex-1 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors',
+                                  'flex-1 rounded-md px-1 py-1.5 text-xs font-medium transition-colors',
                                   field.value === (unit as RateUnit)
                                     ? 'bg-card text-foreground shadow-sm'
                                     : 'text-label-2 hover:text-foreground'
@@ -477,7 +477,7 @@ export function FinancingDialog({ open, onOpenChange, financing }: Props) {
                         <p className="text-xs text-label-2">
                           {system === 'price' ? 'Parcela fixa' : 'Primeira parcela'}
                         </p>
-                        <p className="text-lg font-bold tabular-nums text-foreground">
+                        <p className="text-lg font-bold tabular text-foreground">
                           {formatCurrency(firstRow.amount)}
                         </p>
                         <p className="text-xs text-label-2">

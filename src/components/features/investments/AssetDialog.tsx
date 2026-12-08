@@ -225,7 +225,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                               <Select.Item
                                 key={c.key}
                                 value={c.key}
-                                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                               >
                                 <span
                                   className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
@@ -300,7 +300,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                                 <Select.Item
                                   key={c.key}
                                   value={c.key}
-                                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-fill-2 focus:bg-muted"
+                                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                                 >
                                   <span>{c.flag}</span>
                                   <Select.ItemText>{c.label}</Select.ItemText>
@@ -361,7 +361,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                     <FieldError message={errors.dy_manual?.message} />
                   </div>
                 </div>
-                <p className="text-[11px] text-label-2/70">
+                <p className="text-xs text-label-3">
                   Preencha um dos dois. DY% usa o preço atual da cotação para calcular.
                 </p>
                 {showGraham && (

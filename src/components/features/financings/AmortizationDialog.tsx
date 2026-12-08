@@ -21,7 +21,7 @@ function PreviewRow({ label, before, after }: { label: string; before: string; a
   return (
     <div className="flex items-center justify-between gap-2 py-1.5">
       <span className="text-xs text-label-2">{label}</span>
-      <span className="flex items-center gap-1.5 text-xs tabular-nums">
+      <span className="flex items-center gap-1.5 text-xs tabular">
         <span className="text-label-2 line-through">{before}</span>
         <ArrowRightIcon className="h-3 w-3 text-label-2" />
         <span className="font-semibold text-foreground">{after}</span>
@@ -156,7 +156,7 @@ export function AmortizationDialog({ open, onOpenChange, financing, unpaid }: Pr
                     />
                     <div className="mt-1 border-t border-separator pt-1.5 flex items-center justify-between">
                       <span className="text-xs text-label-2">Juros economizados</span>
-                      <span className="text-sm font-bold tabular-nums text-success">
+                      <span className="text-sm font-bold tabular text-success">
                         {formatCurrency(preview.interestBefore - preview.interestAfter)}
                       </span>
                     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PaidToggle } from '@/components/ui/PaidToggle'
 import { clsx } from 'clsx'
 import { ChevronDownIcon, ChevronUpIcon, ExclamationTriangleIcon, Pencil1Icon } from '@radix-ui/react-icons'
 import type { Card, Invoice, RichInstallment } from '@/domain'
@@ -44,7 +45,7 @@ function CoveredItem({ item, faturaPaid }: CoveredItemProps) {
       <span className="flex-shrink-0 text-xs text-label-2">
         {TYPE_LABELS[item.transaction.type] ?? item.transaction.type}
       </span>
-      <span className="flex-shrink-0 tabular-nums font-medium text-foreground">
+      <span className="flex-shrink-0 tabular font-medium text-foreground">
         {maskMoney(item.amount, hideValues)}
       </span>
     </div>
@@ -189,7 +190,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
             Faturas de {formatMonthLabel(month)}
           </span>
           {missingCount > 0 && (
-            <span className="flex items-center gap-1 rounded-full bg-warning/[0.12] px-2 py-0.5 text-[11px] font-medium text-warning">
+            <span className="flex items-center gap-1 rounded-full bg-warning/[0.12] px-2 py-0.5 text-xs font-medium text-warning">
               <ExclamationTriangleIcon className="h-3 w-3" />
               {missingCount} não registrada{missingCount > 1 ? 's' : ''}
             </span>
@@ -218,17 +219,13 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
                 <div className="flex items-center gap-3 px-4 py-3">
                   {/* Paid toggle — only shown when invoice exists */}
                   {invoice ? (
-                    <button
-                      type="button"
-                      className={clsx(
-                        'h-5 w-5 flex-shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
-                        isPaid ? 'border-success/40 bg-success' : 'border-muted-foreground'
-                      )}
-                      onClick={() => togglePaid.mutate({ id: invoice.id, paid: !isPaid })}
-                      aria-label={isPaid ? 'Marcar como não paga' : 'Marcar como paga'}
+                    <PaidToggle
+                      paid={isPaid}
+                      onToggle={() => togglePaid.mutate({ id: invoice.id, paid: !isPaid })}
+                      label={isPaid ? 'Marcar como não paga' : 'Marcar como paga'}
                     />
                   ) : (
-                    <span className="h-5 w-5 flex-shrink-0" />
+                    <span className="h-[22px] w-[22px] flex-shrink-0" />
                   )}
 
                   {/* Card info */}
@@ -244,7 +241,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
 
                   {/* Amount */}
                   {invoice ? (
-                    <span className="text-sm font-medium tabular-nums text-foreground">
+                    <span className="text-sm font-medium tabular text-foreground">
                       {maskMoney(invoice.amount, hideValues)}
                     </span>
                   ) : (
@@ -293,7 +290,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
           {totalAmount > 0 && (
             <div className="flex items-center justify-between border-t border-separator px-4 py-3">
               <span className="text-sm font-medium text-foreground">Total</span>
-              <span className="text-sm font-semibold tabular-nums text-foreground">
+              <span className="text-sm font-semibold tabular text-foreground">
                 {maskMoney(totalAmount, hideValues)}
               </span>
             </div>
