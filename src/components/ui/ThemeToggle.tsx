@@ -1,23 +1,25 @@
-import * as Switch from '@radix-ui/react-switch'
 import { MoonIcon, SunIcon } from '@radix-ui/react-icons'
 import { useThemeStore } from '@/stores/themeStore'
+import { ICON_BUTTON } from './iconButton'
 
+/**
+ * Switches the theme. One button showing where it takes you, rather than a
+ * sun, a switch and a moon spelling out a binary three times over.
+ */
 export function ThemeToggle() {
   const { theme, toggle } = useThemeStore()
   const isDark = theme === 'dark'
+  const label = isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'
 
   return (
-    <div className="flex items-center gap-2">
-      <SunIcon className="h-4 w-4 text-muted-foreground" />
-      <Switch.Root
-        checked={isDark}
-        onCheckedChange={toggle}
-        className="relative h-5 w-9 rounded-full bg-muted transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        aria-label="Toggle dark mode"
-      >
-        <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[18px]" />
-      </Switch.Root>
-      <MoonIcon className="h-4 w-4 text-muted-foreground" />
-    </div>
+    <button
+      type="button"
+      onClick={toggle}
+      className={ICON_BUTTON}
+      aria-label={label}
+      title={label}
+    >
+      {isDark ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
+    </button>
   )
 }

@@ -11,8 +11,8 @@ import { ArrowRightIcon } from "@radix-ui/react-icons";
 import { clsx } from "clsx";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { HIDDEN_VALUE, maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = "••••••";
 
 const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
 
@@ -88,7 +88,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
       <div>
         <p className="text-xs text-muted-foreground">Patrimônio total</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
-          {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
+          {maskMoney(total, hideValues)}
         </p>
         {incomplete && <PartialWarning />}
       </div>
@@ -113,7 +113,7 @@ function InvestimentosWidget({ hideValues }: { hideValues: boolean }) {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs tabular-nums text-foreground">
-                        {hideValues ? HIDDEN_VALUE : formatCurrency(cat.value)}
+                        {maskMoney(cat.value, hideValues)}
                       </span>
                       <span className="text-xs font-semibold tabular-nums text-muted-foreground w-8 text-right">
                         {pct.toFixed(0)}%
@@ -166,7 +166,7 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
       <div>
         <p className="text-xs text-muted-foreground">Em estoque</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
-          {hideValues ? HIDDEN_VALUE : formatCurrency(totalInvested)}
+          {maskMoney(totalInvested, hideValues)}
         </p>
         <p className="text-xs text-muted-foreground">
           {active.length} {active.length === 1 ? "veículo" : "veículos"}
@@ -180,7 +180,7 @@ function VeiculosWidget({ hideValues }: { hideValues: boolean }) {
         <div>
           <p className="text-xs text-muted-foreground">A receber</p>
           <p className="text-sm font-bold tabular-nums text-foreground">
-            {hideValues ? HIDDEN_VALUE : formatCurrency(totalReceivable)}
+            {maskMoney(totalReceivable, hideValues)}
           </p>
           <p className="text-xs text-muted-foreground">
             {pending.length} {pending.length === 1 ? "venda" : "vendas"}
@@ -239,7 +239,7 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
       <div>
         <p className="text-xs text-muted-foreground">Valor total dos bens</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
-          {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
+          {maskMoney(total, hideValues)}
         </p>
         <p className="text-xs text-muted-foreground">
           {assets.length} {assets.length === 1 ? "bem" : "bens"}
@@ -266,7 +266,7 @@ function BensWidget({ hideValues }: { hideValues: boolean }) {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs tabular-nums text-foreground">
-                        {hideValues ? HIDDEN_VALUE : formatCurrency(cat.value)}
+                        {maskMoney(cat.value, hideValues)}
                       </span>
                       <span className="text-xs font-semibold tabular-nums text-muted-foreground w-8 text-right">
                         {pct.toFixed(0)}%
@@ -331,7 +331,7 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
       <div>
         <p className="text-xs text-muted-foreground">Total consolidado</p>
         <p className="text-xl font-bold tabular-nums text-foreground">
-          {hideValues ? HIDDEN_VALUE : formatCurrency(totalGeral)}
+          {maskMoney(totalGeral, hideValues)}
         </p>
         {isPartial && <PartialWarning />}
       </div>
@@ -350,7 +350,7 @@ function PatrimonioWidget({ hideValues }: { hideValues: boolean }) {
                     <span className="text-xs text-muted-foreground">{l.label}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs tabular-nums text-foreground">
-                        {hideValues ? HIDDEN_VALUE : formatCurrency(l.value)}
+                        {maskMoney(l.value, hideValues)}
                       </span>
                       <span className="text-xs font-semibold text-muted-foreground w-8 text-right">
                         {pct.toFixed(0)}%

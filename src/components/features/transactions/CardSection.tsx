@@ -9,7 +9,7 @@ import {
   useToggleInvoicePaid,
   useUpsertInvoice,
 } from "@/hooks/useInvoices";
-import { formatCurrency, formatMonthLabel } from "@/lib/dateUtils";
+import { formatMonthLabel } from "@/lib/dateUtils";
 import { useHideValuesStore } from "@/stores/hideValuesStore";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -21,8 +21,8 @@ import {
 import { clsx } from "clsx";
 import { useState } from "react";
 import { InstallmentRow } from "./InstallmentRow";
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = "••••••";
 
 // ── InvoiceDialog ─────────────────────────────────────────────────────────────
 
@@ -264,7 +264,7 @@ function CardRow({
         {displayTotal > 0 && (
           <div className="flex-shrink-0 text-right">
             <p className="text-sm font-semibold tabular-nums text-foreground">
-              {hideValues ? HIDDEN_VALUE : formatCurrency(displayTotal)}
+              {maskMoney(displayTotal, hideValues)}
             </p>
             {isPaid ? (
               <span className="inline-flex items-center rounded-full bg-green-100 px-1.5 py-0.5 text-[11px] font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
@@ -318,9 +318,9 @@ function CardRow({
               <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
               <p className="text-xs text-amber-700 dark:text-amber-400">
                 Os lançamentos rastreados somam{" "}
-                {hideValues ? HIDDEN_VALUE : formatCurrency(trackedTotal)}, acima
+                {maskMoney(trackedTotal, hideValues)}, acima
                 da fatura registrada de{" "}
-                {hideValues ? HIDDEN_VALUE : formatCurrency(invoice!.amount)}.
+                {maskMoney(invoice!.amount, hideValues)}.
                 Vale revisar a fatura ou os lançamentos.
               </p>
             </div>
@@ -336,7 +336,7 @@ function CardRow({
                 </p>
               </div>
               <p className="flex-shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
-                {hideValues ? HIDDEN_VALUE : formatCurrency(outrosValue)}
+                {maskMoney(outrosValue, hideValues)}
               </p>
               <span className="h-7 w-7 flex-shrink-0" />
               <span className="h-7 w-7 flex-shrink-0" />
@@ -423,7 +423,7 @@ export function CardSection({ month, cardItems }: CardSectionProps) {
         </p>
         {sectionTotal > 0 && (
           <span className="text-xs font-medium tabular-nums text-muted-foreground">
-            {hideValues ? HIDDEN_VALUE : formatCurrency(sectionTotal)}
+            {maskMoney(sectionTotal, hideValues)}
           </span>
         )}
       </div>

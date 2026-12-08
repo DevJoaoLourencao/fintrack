@@ -9,8 +9,8 @@ import { useRemoveVehicleSale } from '@/hooks/useVehicles'
 import { formatCurrency, formatDate } from '@/lib/dateUtils'
 import { saleProfit, sumSalesProfit } from '@/lib/vehicleUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { HIDDEN_VALUE, maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 interface Props {
   sales: RichVehicleSale[]
@@ -79,9 +79,9 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">{sale.vehicle.name}</p>
                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                    <span>Pago {hideValues ? HIDDEN_VALUE : formatCurrency(sale.vehicle.purchase_price)}</span>
+                    <span>Pago {maskMoney(sale.vehicle.purchase_price, hideValues)}</span>
                     <span>→</span>
-                    <span>Recebido {hideValues ? HIDDEN_VALUE : formatCurrency(sale.total_sale_price)}</span>
+                    <span>Recebido {maskMoney(sale.total_sale_price, hideValues)}</span>
                     {sale.trade_description && (
                       <span>+ troca {sale.trade_description}</span>
                     )}
@@ -138,11 +138,11 @@ export function VehicleHistoryTab({ sales, isLoading }: Props) {
           <div className="grid grid-cols-3 divide-x divide-border px-4 py-3">
             <div className="pr-4">
               <p className="text-xs text-muted-foreground">Investido</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{hideValues ? HIDDEN_VALUE : formatCurrency(totalBought)}</p>
+              <p className="text-sm font-semibold tabular-nums text-foreground">{maskMoney(totalBought, hideValues)}</p>
             </div>
             <div className="px-4">
               <p className="text-xs text-muted-foreground">Recebido</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{hideValues ? HIDDEN_VALUE : formatCurrency(totalSold)}</p>
+              <p className="text-sm font-semibold tabular-nums text-foreground">{maskMoney(totalSold, hideValues)}</p>
             </div>
             <div className="pl-4">
               <p className="text-xs text-muted-foreground">Lucro total</p>

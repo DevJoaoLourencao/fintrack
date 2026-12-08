@@ -8,6 +8,7 @@ import type { AssetCategory } from '@/domain'
 import { ASSET_CATEGORIES } from '@/lib/assetUtils'
 import { formatCurrency } from '@/lib/dateUtils'
 import { useNavStore } from '@/stores/navStore'
+import { HIDDEN_VALUE } from '@/lib/money'
 
 const SLICES: { key: string; label: string; color: string }[] = [
   ...ASSET_CATEGORIES.map((c) => ({ key: c.key as string, label: c.label, color: c.color })),
@@ -19,7 +20,6 @@ const ZERO_BY_CATEGORY = Object.fromEntries(
   ASSET_CATEGORIES.map((c) => [c.key, 0])
 ) as Record<AssetCategory, number>
 
-const HIDDEN = '••••••'
 
 interface TooltipProps {
   active?: boolean
@@ -37,7 +37,7 @@ function CustomTooltip({ active, payload, hideValues }: TooltipProps) {
         <span className="font-medium text-foreground">{name}</span>
       </div>
       <span className="tabular-nums text-muted-foreground">
-        {hideValues ? HIDDEN : formatCurrency(value)}
+        {hideValues ? HIDDEN_VALUE : formatCurrency(value)}
       </span>
     </div>
   )
@@ -133,7 +133,7 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
                 <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
                 <span className="truncate text-xs text-muted-foreground">{s.label}</span>
                 <span className="ml-auto flex-shrink-0 tabular-nums text-xs font-medium text-foreground">
-                  {hideValues ? HIDDEN : `${pct.toFixed(0)}%`}
+                  {hideValues ? HIDDEN_VALUE : `${pct.toFixed(0)}%`}
                 </span>
               </div>
             )
@@ -146,7 +146,7 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
         <span className="text-xs text-muted-foreground">Total patrimônio</span>
         <div className="text-right">
           <span className="text-sm font-bold tabular-nums text-foreground">
-            {hideValues ? HIDDEN : formatCurrency(total)}
+            {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
           </span>
           {isPartial && (
             <p className="text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">

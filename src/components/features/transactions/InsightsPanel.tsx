@@ -10,8 +10,8 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { formatCurrency } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 import type { ActiveInstallmentGroup } from '@/domain'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 const SELECT_ITEM_CLASS =
   'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-muted focus:bg-muted focus:outline-none'
@@ -257,7 +257,7 @@ export function InsightsPanel() {
                       </p>
                     </div>
                     <span className="flex-shrink-0 text-sm tabular-nums text-foreground">
-                      {hideValues ? HIDDEN_VALUE : formatCurrency(g.monthlyAmount)}/mês
+                      {maskMoney(g.monthlyAmount, hideValues)}/mês
                     </span>
                     <button
                       type="button"
@@ -288,7 +288,7 @@ export function InsightsPanel() {
                 <span className="text-sm font-medium text-foreground">Assinaturas</span>
                 <Badge count={subscriptions.length} />
                 <span className="text-xs text-muted-foreground truncate">
-                  · {hideValues ? HIDDEN_VALUE : formatCurrency(subscriptionsTotal)}/mês
+                  · {maskMoney(subscriptionsTotal, hideValues)}/mês
                 </span>
               </div>
               {showSubscriptions
@@ -306,7 +306,7 @@ export function InsightsPanel() {
                   >
                     <span className="min-w-0 truncate text-sm text-foreground">{s.description}</span>
                     <span className="flex-shrink-0 text-sm tabular-nums text-foreground">
-                      {hideValues ? HIDDEN_VALUE : formatCurrency(s.monthlyAmount)}/mês
+                      {maskMoney(s.monthlyAmount, hideValues)}/mês
                     </span>
                   </div>
                 ))}

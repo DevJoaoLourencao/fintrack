@@ -8,35 +8,10 @@ import { VehicleHistoryTab } from '@/components/features/vehicles/VehicleHistory
 import { useHideValuesStore } from '@/stores/hideValuesStore'
 import { formatCurrency } from '@/lib/dateUtils'
 import { sumSalesProfit, sumSalesRemaining } from '@/lib/vehicleUtils'
+import { HIDDEN_VALUE, maskMoney } from '@/lib/money'
+import { Stat } from '@/components/ui/Stat'
 
-const HIDDEN_VALUE = '••••••'
 
-function SummaryCard({
-  label,
-  value,
-  sub,
-  highlight,
-}: {
-  label: string
-  value: string
-  sub?: string
-  highlight?: 'green' | 'red' | 'none'
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={clsx(
-        'mt-1 text-lg font-bold tabular-nums',
-        highlight === 'green' ? 'text-green-500' :
-        highlight === 'red' ? 'text-red-500' :
-        'text-foreground'
-      )}>
-        {value}
-      </p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  )
-}
 
 const TAB_CLASS = clsx(
   'px-4 py-2 text-sm font-medium rounded-lg transition-colors',
@@ -61,21 +36,21 @@ export function VehiclesPage() {
     <div className="flex flex-col gap-6">
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <SummaryCard
+        <Stat
           label="Em estoque"
-          value={hideValues ? HIDDEN_VALUE : formatCurrency(totalInvested)}
+          value={maskMoney(totalInvested, hideValues)}
           sub={`${activeVehicles.length} ${activeVehicles.length === 1 ? 'veículo' : 'veículos'}`}
         />
-        <SummaryCard
+        <Stat
           label="A receber"
-          value={hideValues ? HIDDEN_VALUE : formatCurrency(totalReceivable)}
+          value={maskMoney(totalReceivable, hideValues)}
           sub={`${receivableSales.length} ${receivableSales.length === 1 ? 'venda' : 'vendas'} pendentes`}
         />
-        <SummaryCard
+        <Stat
           label="Lucro realizado"
           value={hideValues ? HIDDEN_VALUE : (totalProfit >= 0 ? '+' : '') + formatCurrency(totalProfit)}
           sub={`${completedSales.length} vendas concluídas`}
-          highlight={completedSales.length > 0 ? (totalProfit >= 0 ? 'green' : 'red') : 'none'}
+          tone={completedSales.length > 0 ? (totalProfit >= 0 ? 'green' : 'red') : undefined}
         />
       </div>
 

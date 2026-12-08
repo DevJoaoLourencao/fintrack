@@ -5,6 +5,7 @@ import type {
   FinancingAmortization,
   FinancingBalanceUpdate,
   FinancingCreate,
+  FinancingDocument,
   FinancingEdit,
   FinancingInstallment,
 } from '@/domain'
@@ -16,6 +17,10 @@ import {
   type AmortizeInput,
   type SyncBalanceInput,
 } from '@/services/financings'
+import {
+  financingDocumentService,
+  type UploadDocumentInput,
+} from '@/services/financingDocuments'
 import { financingSummary, type FinancingSummary } from '@/lib/financingUtils'
 import { formatCurrency } from '@/lib/dateUtils'
 import { useAuthStore } from '@/stores/authStore'
@@ -58,23 +63,34 @@ export function useFinancingBalanceUpdatesQuery() {
   })
 }
 
+export function useFinancingDocumentsQuery() {
+  const userId = useAuthStore((s) => s.user!.id)
+  return useQuery({
+    queryKey: queryKeys.financingDocuments(userId),
+    queryFn: () => financingDocumentService.listByUser(userId),
+    enabled: !!userId,
+  })
+}
+
 export interface RichFinancing extends Financing {
   installments: FinancingInstallment[]
   amortizations: FinancingAmortization[]
   balanceUpdates: FinancingBalanceUpdate[]
+  documents: FinancingDocument[]
   summary: FinancingSummary
 }
 
 /**
- * Every financing with its schedule, its amortisations and the derived balance.
- * Three queries for the whole screen rather than one per financing, reshaped
- * here so components never recompute the arithmetic themselves.
+ * Every financing with its schedule, its amortisations, its documents and the
+ * derived balance. Five queries for the whole screen rather than one per
+ * financing, reshaped here so components never recompute the arithmetic.
  */
 export function useFinancings() {
   const financings = useFinancingsQuery()
   const installments = useFinancingInstallmentsQuery()
   const amortizations = useFinancingAmortizationsQuery()
   const balanceUpdates = useFinancingBalanceUpdatesQuery()
+  const documents = useFinancingDocumentsQuery()
 
   const data = useMemo<RichFinancing[]>(() => {
     const rows = financings.data ?? []
@@ -89,6 +105,12 @@ export function useFinancings() {
       const list = amortsBy.get(row.financing_id)
       if (list) list.push(row)
       else amortsBy.set(row.financing_id, [row])
+    }
+    const docsBy = new Map<string, FinancingDocument[]>()
+    for (const row of documents.data ?? []) {
+      const list = docsBy.get(row.financing_id)
+      if (list) list.push(row)
+      else docsBy.set(row.financing_id, [row])
     }
     const syncsBy = new Map<string, FinancingBalanceUpdate[]>()
     for (const row of balanceUpdates.data ?? []) {
@@ -105,10 +127,17 @@ export function useFinancings() {
         installments: schedule,
         amortizations: amorts,
         balanceUpdates: syncsBy.get(financing.id) ?? [],
-        summary: financingSummary(schedule, amorts, undefined, financing.monthly_charges),
+        documents: docsBy.get(financing.id) ?? [],
+        summary: financingSummary(
+          schedule,
+          amorts,
+          undefined,
+          financing.monthly_charges,
+          financing.down_payment,
+        ),
       }
     })
-  }, [financings.data, installments.data, amortizations.data, balanceUpdates.data])
+  }, [financings.data, installments.data, amortizations.data, balanceUpdates.data, documents.data])
 
   return {
     data,
@@ -116,7 +145,8 @@ export function useFinancings() {
       financings.isLoading ||
       installments.isLoading ||
       amortizations.isLoading ||
-      balanceUpdates.isLoading,
+      balanceUpdates.isLoading ||
+      documents.isLoading,
   }
 }
 
@@ -128,12 +158,11 @@ function useInvalidate() {
 }
 
 export function useAddFinancing() {
-  const userId = useAuthStore((s) => s.user!.id)
   const { toast } = useToast()
   const invalidate = useInvalidate()
 
   return useMutation({
-    mutationFn: (data: FinancingCreate) => financingService.create(userId, data),
+    mutationFn: (data: FinancingCreate) => financingService.create(data),
     onSuccess: (_financing, data) => {
       invalidate()
       toast({
@@ -211,12 +240,11 @@ export function useUnpayFinancingInstallment() {
 }
 
 export function useAmortizeFinancing() {
-  const userId = useAuthStore((s) => s.user!.id)
   const { toast } = useToast()
   const invalidate = useInvalidate()
 
   return useMutation({
-    mutationFn: (input: AmortizeInput) => financingAmortizationService.create(userId, input),
+    mutationFn: (input: AmortizeInput) => financingAmortizationService.create(input),
     onSuccess: ({ settled, monthsSaved, interestSaved, newInstallment }, { amount, effect }) => {
       invalidate()
       if (settled) {
@@ -245,12 +273,11 @@ export function useAmortizeFinancing() {
  * the index is not forecastable, so the table is re-anchored instead.
  */
 export function useSyncFinancingBalance() {
-  const userId = useAuthStore((s) => s.user!.id)
   const { toast } = useToast()
   const invalidate = useInvalidate()
 
   return useMutation({
-    mutationFn: (input: SyncBalanceInput) => financingBalanceService.create(userId, input),
+    mutationFn: (input: SyncBalanceInput) => financingBalanceService.create(input),
     onSuccess: ({ installment, term }) => {
       invalidate()
       toast({
@@ -260,5 +287,30 @@ export function useSyncFinancingBalance() {
     },
     onError: (err: Error) =>
       toast({ title: 'Erro ao atualizar saldo', description: err.message, variant: 'destructive' }),
+  })
+}
+
+export function useUploadFinancingDocument() {
+  const userId = useAuthStore((s) => s.user!.id)
+  const { toast } = useToast()
+  const invalidate = useInvalidate()
+
+  return useMutation({
+    mutationFn: (input: UploadDocumentInput) => financingDocumentService.upload(userId, input),
+    onSuccess: (doc) => { invalidate(); toast({ title: `"${doc.name}" anexado.` }) },
+    onError: (err: Error) =>
+      toast({ title: 'Erro ao anexar arquivo', description: err.message, variant: 'destructive' }),
+  })
+}
+
+export function useRemoveFinancingDocument() {
+  const { toast } = useToast()
+  const invalidate = useInvalidate()
+
+  return useMutation({
+    mutationFn: (doc: FinancingDocument) => financingDocumentService.remove(doc),
+    onSuccess: () => { invalidate(); toast({ title: 'Arquivo removido.' }) },
+    onError: (err: Error) =>
+      toast({ title: 'Erro ao remover arquivo', description: err.message, variant: 'destructive' }),
   })
 }

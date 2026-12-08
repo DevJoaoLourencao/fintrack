@@ -98,6 +98,23 @@ wrong is not subtle but it is silent: 8,17 read as monthly turns a 240.000 loan
 into a 19.608 parcela that amortises nothing, which is why the dialog warns
 whenever the first installment is more than 98% interest.
 
+**O bem financiado vive num jsonb.** An imóvel and a veículo share all of the
+arithmetic and none of the paperwork, so `financings.kind` discriminates and
+`financings.item` carries the ficha, typed as a union in the domain. The field
+list lives once, in `components/features/financings/itemFields.ts`, and is read
+by both the wizard step that fills it and the overview that displays it.
+Switching kind in the form clears the ficha — a car's placa must not survive on
+an imóvel.
+
+**Documents go to a private bucket, metadata to a table.** `financing-docs`
+holds the bytes at `<user_id>/<financing_id>/<uuid>.<ext>`, and the bucket's
+policy reads that first segment to keep users apart; `financing_documents`
+holds name, size, category. Upload writes bytes first and the row second,
+removing the object if the row fails — an orphan file is invisible and still
+billed. Deletion goes the other way, row first, because a row with no file can
+at least be deleted again. The bucket is private, so viewing and downloading
+go through short-lived signed URLs.
+
 **What an amortisation saved is measured once, at the write.** The saving is
 the interest the replaced tail would have charged minus the interest the new
 one does, and that comparison only exists while both tails are in hand — the
@@ -133,23 +150,43 @@ math. It is editable after the fact, unlike the contract terms, because banks
 recalculate seguros over the years and doing so rewrites nothing.
 
 The schedule is generated on create and stored row per installment, like
-`transactions → installments`; a failed schedule insert deletes the contract it
-belongs to. **The contract terms are immutable:** principal, rate, term and
-first due date generated every row, including the paid ones, so `update` only
-touches description/lender/notes and the UI says so. An amortisation rewrites
-the unpaid tail by upsert on `(financing_id, number)` and deletes the open rows
-the shorter schedule no longer reaches — paid rows are never touched. It writes
-the schedule first and the event last, because only that order can be rolled
-back from memory. `effect: 'prazo'` keeps the installment and shortens the loan;
-`'parcela'` keeps the term and lowers the installment. An installment that
-cannot cover the month's interest yields an empty schedule — distinguishable
-from a settling amortisation only by comparing the amount with the balance.
+`transactions → installments`. **The contract terms are immutable:** principal,
+rate, term and first due date generated every row, including the paid ones, so
+`update` only touches description/lender/notes and the UI says so. An
+amortisation rewrites the unpaid tail by upsert on `(financing_id, number)` and
+deletes the open rows the shorter schedule no longer reaches.
+`effect: 'prazo'` keeps the installment and shortens the loan; `'parcela'`
+keeps the term and lowers the installment. An installment that cannot cover the
+month's interest yields an empty schedule — distinguishable from a settling
+amortisation only by comparing the amount with the balance.
+
+**Rewriting a schedule is one transaction, and it happens in the database.**
+Creating, amortising and re-anchoring each used to be two or three PostgREST
+round trips with a hand-rolled compensation, which left two holes: a failure in
+the *middle* step exited with the tail already rewritten and nothing undone,
+and the upsert wrote `paid`/`paid_at`/`paid_amount` on every row it touched.
+That second one lost data. The rebuilt tail is contiguous from
+`unpaid[0].number`, but "open" is not — any row can be paid or un-paid from the
+schedule table — so with 8, 9 and 10 paid and 7 reopened, amortising from 7
+generated 7, 8, 9, 10… and silently erased three real payments. So
+`create_financing_with_schedule`, `amortize_financing` and
+`sync_financing_balance` (`20261207145349_financing_atomic_writes.sql`) do the
+whole write at once, and **paid rows are protected twice over**: the upsert's
+`DO UPDATE` does not list the payment columns, and `financing_assert_open_tail`
+refuses the operation outright when anything from `from_number` on is already
+paid — on a gapped schedule the arithmetic means nothing anyway, since the
+balance projected for 7 ignores that 8, 9 and 10 have already left. Both are
+needed: the guard alone loses the race against a payment committed just after
+it reads. `paidAfterTailStart` is the same check client-side, so
+`FinancingSchedule` can close the two actions and explain why instead of
+letting the user hit a database error. These three functions take their user
+from `auth.uid()`, not from an argument.
 
 **Dialog state:** seed form state from props with `useState` inside a component that is mounted only while the dialog is open (`{open && <Dialog …/>}`, or state living inside `Dialog.Content`). Do not resync with an effect — `react-hooks/set-state-in-effect` is error-level, and that pattern silently shows stale values when the data arrives after mount.
 
 **Both nav and hideValues stores** use a custom `userStorage` that keys localStorage by `userId`, so preferences are isolated per account and rehydrated via `useEffect` in `Layout` on user change.
 
-**RLS:** Every Supabase table has Row Level Security with `user_id = auth.uid()`. All service methods pass `userId` explicitly but RLS is the authoritative guard.
+**RLS:** Every Supabase table has Row Level Security with `user_id = auth.uid()`. Service methods pass `userId` explicitly but RLS is the authoritative guard — except the three financing RPCs above, which read `auth.uid()` inside the transaction so a caller cannot name someone else.
 
 **Supabase joins:** Services use PostgREST embedded selects (`transaction:transactions!inner(*, category:categories!inner(*), card:cards(*))`) to fetch related data in one query, then reshape into domain types in the hook.
 
@@ -168,7 +205,8 @@ from a settling amortisation only by comparing the amount with the balance.
 ## Database
 
 Migrations in `supabase/migrations/`. Apply with `supabase db push` or via Supabase MCP. Core tables: `cards`, `categories`, `transactions`, `installments`, `invoices`, `vehicles`, `vehicle_sales`, `investment_snapshots`, `investment_snapshot_items`, `investment_assets`, `allocation_targets`, `portfolio_notes`, `personal_assets`, `financings`,
-`financing_installments`, `financing_amortizations`, `financing_balance_updates`.
+`financing_installments`, `financing_amortizations`, `financing_balance_updates`,
+`financing_documents`.
 
 **Every schema change must land as a migration here.** Columns and tables had been
 applied straight to the hosted project without being written down, so a fresh

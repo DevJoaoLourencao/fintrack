@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons'
 import type { RichInstallment } from '@/domain'
 import { InstallmentRow } from './InstallmentRow'
-import { formatCurrency } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 interface RecurrentesSectionProps {
   items: RichInstallment[]
@@ -34,7 +33,7 @@ export function RecurrentesSection({ items }: RecurrentesSectionProps) {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm font-semibold tabular-nums text-foreground">
-            {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
+            {maskMoney(total, hideValues)}
           </span>
           {collapsed
             ? <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />

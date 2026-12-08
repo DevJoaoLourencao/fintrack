@@ -6,10 +6,56 @@ export type FinancingSystem = 'price' | 'sac'
 // loan ('prazo') or lower the installment ('parcela').
 export type AmortizationEffect = 'prazo' | 'parcela'
 
+export type FinancingKind = 'imovel' | 'veiculo' | 'outro'
+
+/**
+ * The ficha of the thing financed. An apartment and a car share all of the
+ * arithmetic and none of the paperwork, so each `kind` carries its own shape
+ * and the column holding it is jsonb — a dozen mostly-null columns on
+ * `financings` would say the same thing worse.
+ *
+ * Every field is optional on purpose: the wizard asks for them, but a
+ * financing is usable before anyone has the chassi at hand.
+ */
+export interface ImovelItem {
+  tipo?: string
+  endereco?: string
+  numero?: string
+  complemento?: string
+  bairro?: string
+  cidade?: string
+  uf?: string
+  cep?: string
+  matricula?: string
+  area_m2?: number
+  quartos?: number
+  vagas?: number
+}
+
+export interface VeiculoItem {
+  marca?: string
+  modelo?: string
+  ano?: number
+  cor?: string
+  placa?: string
+  renavam?: string
+  chassi?: string
+  km?: number
+}
+
+export interface OutroItem {
+  descricao?: string
+}
+
+export type FinancingItem = ImovelItem | VeiculoItem | OutroItem
+
 export interface Financing {
   id: string
   user_id: string
   description: string
+  kind: FinancingKind
+  /** Shaped by `kind`; null while nothing has been filled in. */
+  item: FinancingItem | null
   lender: string | null
   system: FinancingSystem
   principal: number
@@ -17,6 +63,12 @@ export interface Financing {
   monthly_rate: number
   total_installments: number
   first_due_date: string
+  /**
+   * The down payment, paid upfront. Outside `principal`, which is the amount
+   * actually financed, and outside the schedule — but part of what the thing
+   * cost and of what has been paid for it.
+   */
+  down_payment: number
   /**
    * Seguros (MIP/DFI) and taxa de administração charged alongside the
    * installment. They are part of what the bank debits but amortise nothing,
@@ -36,8 +88,34 @@ export type FinancingCreate = Omit<Financing, 'id' | 'user_id' | 'created_at'>
  */
 export type FinancingEdit = Pick<
   Financing,
-  'description' | 'lender' | 'notes' | 'monthly_charges'
+  | 'description'
+  | 'lender'
+  | 'notes'
+  | 'monthly_charges'
+  | 'down_payment'
+  | 'kind'
+  | 'item'
 >
+
+export type DocumentCategory = 'comprovante' | 'contrato' | 'documento' | 'foto'
+
+/**
+ * Metadata for a file in the `financing-docs` bucket. The bytes live at
+ * `path` = <user_id>/<financing_id>/<uuid>.<ext>, and the bucket's policy
+ * reads that first segment to keep one user out of another's folder.
+ */
+export interface FinancingDocument {
+  id: string
+  user_id: string
+  financing_id: string
+  path: string
+  name: string
+  size_bytes: number
+  mime_type: string | null
+  category: DocumentCategory
+  notes: string | null
+  created_at: string
+}
 
 export interface FinancingInstallment {
   id: string

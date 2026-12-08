@@ -6,42 +6,19 @@ import { FinancingList } from '@/components/features/financings/FinancingList'
 import { FinancingDialog } from '@/components/features/financings/FinancingDialog'
 import { useFinancings } from '@/hooks/useFinancings'
 import { amortizationTotals } from '@/lib/financingUtils'
-import { formatCurrency, formatDateShort } from '@/lib/dateUtils'
+import { formatDateShort } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
+import { Stat } from '@/components/ui/Stat'
 
-const HIDDEN_VALUE = '••••••'
 
-function SummaryCard({
-  label,
-  value,
-  sub,
-  highlight,
-}: {
-  label: string
-  value: string
-  sub?: string
-  highlight?: 'green' | 'red'
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={clsx(
-        'mt-1 text-lg font-bold tabular-nums',
-        highlight === 'green' ? 'text-green-500' : highlight === 'red' ? 'text-red-500' : 'text-foreground'
-      )}>
-        {value}
-      </p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  )
-}
 
 export function FinancingsPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const { hideValues } = useHideValuesStore()
   const { data: financings, isLoading } = useFinancings()
 
-  const money = (v: number) => (hideValues ? HIDDEN_VALUE : formatCurrency(v))
+  const money = (v: number) => (maskMoney(v, hideValues))
 
   const open = financings.filter((f) => !f.summary.settled)
   const totalBalance = open.reduce((sum, f) => sum + f.summary.balance, 0)
@@ -77,36 +54,36 @@ export function FinancingsPage() {
           economia.count > 0 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
         )}
       >
-        <SummaryCard
+        <Stat
           label="Saldo devedor total"
           value={money(totalBalance)}
           sub={`${open.length} ${open.length === 1 ? 'financiamento ativo' : 'financiamentos ativos'}`}
         />
-        <SummaryCard
+        <Stat
           label="Compromisso mensal"
           value={money(monthlyLoad)}
           sub="Soma das próximas parcelas"
         />
-        <SummaryCard
+        <Stat
           label="Já pago"
           value={money(totalPaid)}
-          sub="Parcelas pagas e amortizações"
+          sub="Entrada, parcelas pagas e amortizações"
         />
-        <SummaryCard
+        <Stat
           label={overdue > 0 ? 'Parcelas em atraso' : 'Próximo vencimento'}
           value={overdue > 0 ? String(overdue) : nextDue ? formatDateShort(nextDue.due_date) : '—'}
           sub={overdue > 0
             ? 'Verifique os financiamentos abaixo'
             : nextDueTotal > 0 ? money(nextDueTotal) : 'Nada em aberto'}
-          highlight={overdue > 0 ? 'red' : undefined}
+          tone={overdue > 0 ? 'red' : undefined}
         />
         {economia.count > 0 && (
-          <SummaryCard
+          <Stat
             label="Economia com amortizações"
             value={money(economia.interestSaved)}
             sub={`${money(economia.amount)} amortizados`
               + (economia.monthsSaved > 0 ? ` · ${economia.monthsSaved} parcelas a menos` : '')}
-            highlight="green"
+            tone="green"
           />
         )}
       </div>

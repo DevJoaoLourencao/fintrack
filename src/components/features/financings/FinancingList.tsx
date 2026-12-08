@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { DotsHorizontalIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons'
 import { clsx } from 'clsx'
@@ -7,12 +8,11 @@ import { ConfirmDialog } from '@/components/features/ConfirmDialog'
 import type { RichFinancing } from '@/hooks/useFinancings'
 import { useRemoveFinancing } from '@/hooks/useFinancings'
 import { FINANCING_SYSTEM_LABELS, monthlyToAnnualRate } from '@/lib/financingUtils'
-import { formatCurrency, formatDateShort } from '@/lib/dateUtils'
-import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { formatDateShort } from '@/lib/dateUtils'
+import { useMoney } from '@/hooks/useMoney'
 import { FinancingDialog } from './FinancingDialog'
-import { FinancingDetail } from './FinancingDetail'
+import { itemSummary, kindLabel } from './itemFields'
 
-const HIDDEN_VALUE = '••••••'
 
 interface Props {
   financings: RichFinancing[]
@@ -20,16 +20,11 @@ interface Props {
 }
 
 export function FinancingList({ financings, isLoading }: Props) {
-  const { hideValues } = useHideValuesStore()
-  const [detail, setDetail] = useState<string | null>(null)
   const [editing, setEditing] = useState<Financing | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<RichFinancing | null>(null)
   const remove = useRemoveFinancing()
 
-  const money = (v: number) => (hideValues ? HIDDEN_VALUE : formatCurrency(v))
-  // Read from the live list, so the panel follows a payment or an amortisation
-  // instead of holding the financing as it looked when it was opened.
-  const detailFinancing = financings.find((f) => f.id === detail) ?? null
+  const money = useMoney()
 
   if (isLoading) {
     return (
@@ -59,10 +54,9 @@ export function FinancingList({ financings, isLoading }: Props) {
             className="rounded-xl border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-card-md"
           >
             <div className="flex items-start gap-3">
-              <button
-                type="button"
-                onClick={() => setDetail(f.id)}
-                className="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              <Link
+                to={`/financiamentos/${f.id}`}
+                className="min-w-0 flex-1 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-semibold text-foreground">{f.description}</p>
@@ -78,14 +72,19 @@ export function FinancingList({ financings, isLoading }: Props) {
                   )}
                 </div>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {f.lender ? `${f.lender} · ` : ''}
-                  {FINANCING_SYSTEM_LABELS[f.system]} ·{' '}
+                  {kindLabel(f.kind)}
+                  {f.lender ? ` · ${f.lender}` : ''} · {FINANCING_SYSTEM_LABELS[f.system]} ·{' '}
                   {monthlyToAnnualRate(f.monthly_rate).toLocaleString('pt-BR', {
                     maximumFractionDigits: 2,
                   })}
                   % a.a.
                 </p>
-              </button>
+                {itemSummary(f.kind, f.item) && (
+                  <p className="truncate text-xs text-muted-foreground/80">
+                    {itemSummary(f.kind, f.item)}
+                  </p>
+                )}
+              </Link>
 
               <div className="flex-shrink-0 text-right">
                 <p className="text-xs text-muted-foreground">Saldo devedor</p>
@@ -158,13 +157,6 @@ export function FinancingList({ financings, isLoading }: Props) {
         )
       })}
 
-      {detailFinancing && (
-        <FinancingDetail
-          open
-          onOpenChange={(o) => { if (!o) setDetail(null) }}
-          financing={detailFinancing}
-        />
-      )}
 
       {editing && (
         <FinancingDialog

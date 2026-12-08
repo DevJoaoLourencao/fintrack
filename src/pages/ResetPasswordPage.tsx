@@ -65,14 +65,14 @@ export function ResetPasswordPage() {
         <ThemeToggle />
       </div>
 
-      <div className="pointer-events-none absolute -top-64 left-1/2 h-[600px] w-[600px] -translate-x-1/2 rounded-full bg-violet-500/10 blur-[120px]" />
-      <div className="pointer-events-none absolute bottom-0 left-0 h-80 w-80 rounded-full bg-indigo-500/10 blur-[100px]" />
+      <div className="pointer-events-none absolute -top-64 left-1/2 h-[600px] w-[600px] -translate-x-1/2 rounded-full bg-brand/15 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 left-0 h-80 w-80 rounded-full bg-accent/10 blur-[100px]" />
 
       <div className="relative z-10 w-full max-w-[380px]">
         <div className="mb-10 flex flex-col items-center gap-4">
           <div className="relative">
-            <div className="absolute inset-0 rounded-[22px] bg-violet-500 blur-xl opacity-40" />
-            <div className="relative flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-violet-500 to-indigo-600 shadow-2xl shadow-violet-500/40">
+            <div className="absolute inset-0 rounded-[22px] bg-brand blur-xl opacity-40" />
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-brand to-brand-deep shadow-2xl shadow-brand/40">
               <span className="text-2xl font-bold text-white leading-none">$</span>
             </div>
           </div>
@@ -95,7 +95,7 @@ export function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/30 transition-all hover:brightness-110 active:scale-[0.98]"
+                className="rounded-xl bg-gradient-to-br from-brand to-brand-deep py-3 text-sm font-semibold text-white shadow-lg shadow-brand/40 transition-all hover:brightness-110 active:scale-[0.98]"
               >
                 Voltar ao login
               </button>
@@ -114,7 +114,7 @@ export function ResetPasswordPage() {
                   required
                   minLength={6}
                   autoComplete="new-password"
-                  className="rounded-xl border border-border bg-background/60 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-violet-400 focus:bg-background focus:outline-none focus:ring-4 focus:ring-violet-500/10 dark:bg-white/5"
+                  className="rounded-xl border border-border bg-background/60 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-primary focus:bg-background focus:outline-none focus:ring-4 focus:ring-primary/15 dark:bg-white/5"
                   placeholder="••••••••"
                 />
               </div>
@@ -131,7 +131,7 @@ export function ResetPasswordPage() {
                   required
                   minLength={6}
                   autoComplete="new-password"
-                  className="rounded-xl border border-border bg-background/60 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-violet-400 focus:bg-background focus:outline-none focus:ring-4 focus:ring-violet-500/10 dark:bg-white/5"
+                  className="rounded-xl border border-border bg-background/60 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-primary focus:bg-background focus:outline-none focus:ring-4 focus:ring-primary/15 dark:bg-white/5"
                   placeholder="••••••••"
                 />
               </div>
@@ -145,7 +145,7 @@ export function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={loading || !ready}
-                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/30 transition-all hover:shadow-violet-500/40 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-brand to-brand-deep py-3 text-sm font-semibold text-white shadow-lg shadow-brand/40 transition-all hover:shadow-brand/40 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
@@ -160,7 +160,7 @@ export function ResetPasswordPage() {
         <p className="mt-5 text-center text-xs text-muted-foreground">
           <button
             onClick={() => navigate('/login')}
-            className="font-semibold text-violet-500 hover:text-violet-400 transition-colors"
+            className="font-semibold text-primary hover:text-primary/80 transition-colors"
           >
             Voltar ao login
           </button>

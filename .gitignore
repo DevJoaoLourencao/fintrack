@@ -31,3 +31,6 @@ dist-ssr
 
 # Supabase CLI local state (project ref, pooler url, tool versions)
 supabase/.temp
+
+# Config de MCP: pode carregar access token em texto plano
+.mcp.json

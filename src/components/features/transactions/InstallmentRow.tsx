@@ -17,10 +17,10 @@ import { useCategoriesQuery } from '@/hooks/useCategories'
 import { DeleteInstallmentDialog } from './DeleteInstallmentDialog'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
-import { formatCurrency, formatMonthLabel, monthOf } from '@/lib/dateUtils'
+import { formatMonthLabel, monthOf } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 const TYPE_LABELS: Record<string, string> = {
   credit_card: 'Crédito',
@@ -259,7 +259,7 @@ export function InstallmentRow({ item, showProgress, hidePaidToggle }: Installme
         {/* Amount + type */}
         <div className="flex-shrink-0 text-right">
           <p className={clsx('text-sm font-semibold', item.paid ? 'text-muted-foreground' : 'text-foreground')}>
-            {hideValues ? HIDDEN_VALUE : formatCurrency(item.amount)}
+            {maskMoney(item.amount, hideValues)}
           </p>
           <span className="text-xs text-muted-foreground">
             {TYPE_LABELS[item.transaction.type]}

@@ -7,10 +7,10 @@ import { useCardsQuery } from '@/hooks/useCards'
 import { useInvoicesQuery, useUpsertInvoice, useDeleteInvoice, useToggleInvoicePaid } from '@/hooks/useInvoices'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
-import { formatCurrency, formatMonthLabel } from '@/lib/dateUtils'
+import { formatMonthLabel } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 const TYPE_LABELS: Record<string, string> = {
   credit_card: 'Crédito',
@@ -45,7 +45,7 @@ function CoveredItem({ item, faturaPaid }: CoveredItemProps) {
         {TYPE_LABELS[item.transaction.type] ?? item.transaction.type}
       </span>
       <span className="flex-shrink-0 tabular-nums font-medium text-foreground">
-        {hideValues ? HIDDEN_VALUE : formatCurrency(item.amount)}
+        {maskMoney(item.amount, hideValues)}
       </span>
     </div>
   )
@@ -254,7 +254,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
                   {/* Amount */}
                   {invoice ? (
                     <span className="text-sm font-medium tabular-nums text-foreground">
-                      {hideValues ? HIDDEN_VALUE : formatCurrency(invoice.amount)}
+                      {maskMoney(invoice.amount, hideValues)}
                     </span>
                   ) : (
                     <span className="text-sm text-muted-foreground">Não registrada</span>
@@ -303,7 +303,7 @@ export function InvoiceSection({ month, cardItems }: InvoiceSectionProps) {
             <div className="flex items-center justify-between border-t border-border px-4 py-3">
               <span className="text-sm font-medium text-foreground">Total</span>
               <span className="text-sm font-semibold tabular-nums text-foreground">
-                {hideValues ? HIDDEN_VALUE : formatCurrency(totalAmount)}
+                {maskMoney(totalAmount, hideValues)}
               </span>
             </div>
           )}

@@ -13,8 +13,8 @@ import { useFiltersStore } from "@/stores/filtersStore";
 import { useHideValuesStore } from "@/stores/hideValuesStore";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { useMemo, useState } from "react";
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = "••••••";
 
 // ── SummaryRow ────────────────────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ function SummaryRow({
   cardStatus,
   hideValues,
 }: SummaryRowProps) {
-  const fmt = (v: number) => (hideValues ? HIDDEN_VALUE : formatCurrency(v));
+  const fmt = (v: number) => (maskMoney(v, hideValues));
   const recurrentesComAssinaturas = recurrentesTotal + subscriptionOnCardTotal;
   const paidPct =
     cardStatus.total > 0 ? (cardStatus.paid / cardStatus.total) * 100 : 0;

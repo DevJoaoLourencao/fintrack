@@ -3,6 +3,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import type { InvestmentSnapshot } from '@/domain'
 import { formatDateShort, formatTime } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { HIDDEN_SHORT, HIDDEN_VALUE } from '@/lib/money'
 
 const SERIES = [
   { key: 'total'              as const, label: 'Total do Patrimônio',      color: '#94a3b8', featured: true },
@@ -14,7 +15,6 @@ const SERIES = [
   { key: 'reserva_oportunidade' as const, label: 'Reserva de Oportunidade', color: '#06b6d4' },
 ]
 
-const HIDDEN = '••••••'
 
 function fmtBRL(v: number) {
   if (v >= 1_000_000) return `R$${(v / 1_000_000).toFixed(2)}M`
@@ -38,7 +38,7 @@ function MiniTooltip({ active, payload, label, color, hideValues }: {
     <div className="rounded-lg border border-border bg-card px-2.5 py-1.5 shadow-lg text-xs">
       <p className="text-muted-foreground mb-0.5">{label}</p>
       <p className="font-semibold tabular-nums" style={{ color }}>
-        {hideValues ? HIDDEN : fmtFull(payload[0].value)}
+        {hideValues ? HIDDEN_VALUE : fmtFull(payload[0].value)}
       </p>
     </div>
   )
@@ -93,13 +93,13 @@ function MiniChart({
         <div>
           <p className="text-xs font-semibold text-foreground">{label}</p>
           <p className="text-lg font-bold tabular-nums text-foreground mt-0.5" style={{ color }}>
-            {hideValues ? HIDDEN : fmtFull(latest)}
+            {hideValues ? HIDDEN_VALUE : fmtFull(latest)}
           </p>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
           isPositive ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-red-500/10 text-red-500'
         }`}>
-          {isPositive ? '+' : ''}{hideValues ? '••' : deltaPct.toFixed(1)}%
+          {isPositive ? '+' : ''}{hideValues ? HIDDEN_SHORT : deltaPct.toFixed(1)}%
         </span>
       </div>
       <ResponsiveContainer width="100%" height={height}>
@@ -121,7 +121,7 @@ function MiniChart({
             height={36}
           />
           <YAxis
-            tickFormatter={(v) => hideValues ? '••••' : fmtBRL(v)}
+            tickFormatter={(v) => hideValues ? HIDDEN_SHORT : fmtBRL(v)}
             tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }}
             stroke="transparent"
             width={52}

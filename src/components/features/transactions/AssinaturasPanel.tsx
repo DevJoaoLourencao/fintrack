@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons'
 import type { RichInstallment } from '@/domain'
-import { formatCurrency } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 interface AssinaturasPanelProps {
   items: RichInstallment[]
@@ -18,7 +17,7 @@ export function AssinaturasPanel({ items }: AssinaturasPanelProps) {
 
   const monthlyTotal = items.reduce((sum, i) => sum + i.amount, 0)
   const annualTotal = monthlyTotal * 12
-  const fmt = (v: number) => hideValues ? HIDDEN_VALUE : formatCurrency(v)
+  const fmt = (v: number) => maskMoney(v, hideValues)
 
   return (
     <div className="rounded-xl border border-border bg-card">

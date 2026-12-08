@@ -7,8 +7,8 @@ import { InvestmentDialog } from './InvestmentDialog'
 import { useRemoveSnapshot, useInvestmentSnapshotItemsQuery } from '@/hooks/useInvestments'
 import { formatDate, formatTime, formatCurrency } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { HIDDEN_VALUE, maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 const CATEGORY_ORDER = ['acoes', 'fiis', 'cripto', 'internacional', 'renda_fixa', 'reserva_oportunidade']
 
@@ -118,7 +118,7 @@ export function SnapshotList({ snapshots, isLoading }: Props) {
 
                     <div className="flex flex-shrink-0 items-center gap-1">
                       <span className="text-base font-bold tabular-nums text-foreground">
-                        {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
+                        {maskMoney(total, hideValues)}
                       </span>
 
                       {hasItems && (

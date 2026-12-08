@@ -2,8 +2,8 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { formatCurrency, formatMonthLabel } from '@/lib/dateUtils'
 import { useSpendingTrend } from '@/hooks/useInstallments'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { HIDDEN_SHORT, HIDDEN_VALUE } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••'
 
 export function SpendingTrendChart() {
   const { hideValues } = useHideValuesStore()
@@ -44,7 +44,7 @@ export function SpendingTrendChart() {
               axisLine={false}
             />
             <YAxis
-              tickFormatter={(v) => hideValues ? 'R$ ••••' : `R$${v}`}
+              tickFormatter={(v) => hideValues ? `R$ ${HIDDEN_SHORT}` : `R$${v}`}
               tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
               tickLine={false}
               axisLine={false}

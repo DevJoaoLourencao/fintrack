@@ -25,6 +25,12 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { AssetDialog } from "./AssetDialog";
+import { HIDDEN_SHORT, HIDDEN_VALUE, maskMoney } from '@/lib/money'
+
+function formatQty(q: number): string {
+  if (q % 1 === 0) return q.toFixed(0);
+  return q < 0.01 ? q.toFixed(4) : q.toFixed(2);
+}
 
 function formatUsd(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -33,7 +39,6 @@ function formatUsd(value: number): string {
   }).format(value);
 }
 
-const HIDDEN_VALUE = "••••••";
 
 const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
 
@@ -117,9 +122,7 @@ export function AssetList({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Carteira Atual
-        </p>
+        <h2 className="text-sm font-semibold text-foreground">Carteira</h2>
         {quotesError && (
           <span className="text-xs text-red-500">Erro ao buscar cotações</span>
         )}
@@ -184,7 +187,7 @@ export function AssetList({
                       <div className="h-4 w-20 animate-pulse rounded bg-muted" />
                     ) : (
                       <span className="text-sm font-bold tabular-nums text-foreground">
-                        {hideValues ? HIDDEN_VALUE : formatCurrency(cat.total)}
+                        {maskMoney(cat.total, hideValues)}
                       </span>
                     )}
                     <ChevronDownIcon
@@ -199,6 +202,18 @@ export function AssetList({
                 {/* Individual assets */}
                 {!isCollapsed && (
                   <>
+                    {/* Sem rótulo as colunas alinhadas não se explicam. Só no
+                        layout largo, onde as colunas de fato existem. */}
+                    <div className="hidden grid-cols-[minmax(5.5rem,1fr)_4rem_5.5rem_7rem_minmax(7rem,1fr)_4.5rem_1.75rem] items-center gap-x-3 border-b border-border px-4 py-1.5 text-[10px] text-muted-foreground/70 sm:grid">
+                      <span>Ativo</span>
+                      <span className="text-right">Qtd</span>
+                      <span className="text-right">Preço médio</span>
+                      <span className="text-right">Cotação</span>
+                      <span className="text-right">Valor</span>
+                      <span className="text-right">Result.</span>
+                      <span />
+                    </div>
+
                     <div className="divide-y divide-border">
                       {cat.assets.map((asset) => {
                         const isUsd = asset.currency === "USD";
@@ -242,29 +257,113 @@ export function AssetList({
                         );
 
                         return (
-                          <div
-                            key={asset.id}
-                            className="flex items-center gap-3 px-4 py-3"
-                          >
-                            {/* Left: name + details */}
-                            <div className="min-w-0 flex-1">
-                              {/* Row 1: ticker + badges */}
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-semibold text-foreground">
+                          <div key={asset.id} className="px-4 py-2.5">
+                            <div className="grid grid-cols-[1fr_auto_auto_1.75rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(5.5rem,1fr)_4rem_5.5rem_7rem_minmax(7rem,1fr)_4.5rem_1.75rem]">
+                              {/* Ativo */}
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <span className="truncate text-sm font-semibold text-foreground">
                                   {asset.name}
-                                </p>
+                                </span>
                                 {isUsd && (
-                                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-blue-500/10 text-blue-500">
+                                  <span className="flex-shrink-0 rounded bg-blue-500/10 px-1 py-0.5 text-[10px] font-semibold text-blue-500">
                                     USD
                                   </span>
                                 )}
-                                {gainPct != null && (
+                              </div>
+
+                              {/* Quantidade e preco medio descrevem a posicao de
+                                  quem esta olhando, entao somem com os valores. */}
+                              <div className="hidden text-right text-xs tabular-nums text-muted-foreground sm:block">
+                                {hideValues
+                                  ? HIDDEN_SHORT
+                                  : asset.quantity != null
+                                    ? formatQty(asset.quantity)
+                                    : "—"}
+                              </div>
+                              <div className="hidden text-right text-xs tabular-nums text-muted-foreground sm:block">
+                                {hideValues
+                                  ? HIDDEN_SHORT
+                                  : asset.avg_price != null
+                                    ? isUsd
+                                      ? formatUsd(asset.avg_price)
+                                      : formatCurrency(asset.avg_price)
+                                    : "—"}
+                              </div>
+
+                              {/* A cotacao e dado publico de mercado, nao a posicao,
+                                  entao continua visivel com os valores ocultos. */}
+                              <div className="hidden text-right text-xs tabular-nums sm:block">
+                                {!BRAPI_CATEGORIES.includes(asset.category) ? (
+                                  <span className="text-muted-foreground/40">{"—"}</span>
+                                ) : quotesLoading ? (
+                                  <span className="ml-auto block h-3 w-14 animate-pulse rounded bg-muted" />
+                                ) : quote ? (
+                                  <>
+                                    <span className="block text-foreground">
+                                      {isUsd
+                                        ? formatUsd(quote.regularMarketPrice)
+                                        : formatCurrency(quote.regularMarketPrice)}
+                                    </span>
+                                    <span
+                                      className={clsx(
+                                        "block text-[11px]",
+                                        quote.regularMarketChangePercent >= 0
+                                          ? "text-green-600 dark:text-green-400"
+                                          : "text-red-500 dark:text-red-400",
+                                      )}
+                                    >
+                                      {quote.regularMarketChangePercent >= 0 ? "+" : ""}
+                                      {quote.regularMarketChangePercent.toFixed(2)}%
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-muted-foreground/40">{"—"}</span>
+                                )}
+                              </div>
+
+                              {/* Valor */}
+                              <div className="text-right">
+                                {hideValues ? (
+                                  <p className="text-sm font-semibold tabular-nums text-foreground">
+                                    {HIDDEN_VALUE}
+                                  </p>
+                                ) : refreshing ||
+                                  (BRAPI_CATEGORIES.includes(asset.category) &&
+                                    quotesLoading) ? (
+                                  <div className="ml-auto h-4 w-16 animate-pulse rounded bg-muted" />
+                                ) : isUsd ? (
+                                  <>
+                                    <p className="text-sm font-semibold tabular-nums text-foreground">
+                                      {formatUsd(displayAmount)}
+                                    </p>
+                                    {brlValue != null ? (
+                                      <p className="text-[11px] tabular-nums text-muted-foreground">
+                                        {"≈"} {formatCurrency(brlValue)}
+                                      </p>
+                                    ) : (
+                                      <p className="text-[11px] text-yellow-600 dark:text-yellow-400">
+                                        sem convers{"ã"}o USD
+                                      </p>
+                                    )}
+                                  </>
+                                ) : (
+                                  <p className="text-sm font-semibold tabular-nums text-foreground">
+                                    {formatCurrency(displayAmount)}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Resultado */}
+                              <div className="text-right text-xs tabular-nums">
+                                {gainPct == null || hideValues ? (
+                                  <span className="text-muted-foreground/40">{"—"}</span>
+                                ) : (
                                   <span
                                     className={clsx(
-                                      "rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+                                      "font-semibold",
                                       gainPct >= 0
-                                        ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                                        : "bg-red-500/10 text-red-500 dark:text-red-400",
+                                        ? "text-green-600 dark:text-green-400"
+                                        : "text-red-500 dark:text-red-400",
                                     )}
                                   >
                                     {gainPct >= 0 ? "+" : ""}
@@ -272,73 +371,55 @@ export function AssetList({
                                   </span>
                                 )}
                               </div>
-                              {/* Row 2: qty · PM · cotação do dia */}
-                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                                {asset.quantity != null && (
-                                  <span className="text-xs text-muted-foreground tabular-nums">
-                                    {asset.quantity % 1 === 0
-                                      ? asset.quantity.toFixed(0)
-                                      : asset.quantity < 0.01
-                                        ? asset.quantity.toFixed(4)
-                                        : asset.quantity.toFixed(2)}{" "}
-                                    unid.
-                                  </span>
-                                )}
-                                {asset.avg_price != null && (
-                                  <span className="text-xs text-muted-foreground tabular-nums">
-                                    PM{" "}
-                                    {isUsd
-                                      ? formatUsd(asset.avg_price)
-                                      : formatCurrency(asset.avg_price)}
-                                  </span>
-                                )}
-                                {BRAPI_CATEGORIES.includes(asset.category) &&
-                                  (quotesLoading ? (
-                                    <span className="h-3 w-20 animate-pulse rounded bg-muted inline-block" />
-                                  ) : quote ? (
-                                    <span
-                                      className={clsx(
-                                        "text-xs tabular-nums",
-                                        quote.regularMarketChangePercent >= 0
-                                          ? "text-green-600 dark:text-green-400"
-                                          : "text-red-500 dark:text-red-400",
-                                      )}
+
+                              <DropdownMenu.Root>
+                                <DropdownMenu.Trigger asChild>
+                                  <button
+                                    type="button"
+                                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                                    aria-label={`Opções de ${asset.name}`}
+                                  >
+                                    <DotsHorizontalIcon className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenu.Trigger>
+                                <DropdownMenu.Portal>
+                                  <DropdownMenu.Content
+                                    align="end"
+                                    sideOffset={4}
+                                    className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
+                                  >
+                                    <DropdownMenu.Item
+                                      onSelect={() => setEditAsset(asset)}
+                                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
                                     >
-                                      {isUsd
-                                        ? formatUsd(quote.regularMarketPrice)
-                                        : formatCurrency(
-                                            quote.regularMarketPrice,
-                                          )}{" "}
-                                      <span className="text-[11px]">
-                                        (
-                                        {quote.regularMarketChangePercent >= 0
-                                          ? "+"
-                                          : ""}
-                                        {quote.regularMarketChangePercent.toFixed(
-                                          2,
-                                        )}
-                                        % hoje)
-                                      </span>
-                                    </span>
-                                  ) : (
-                                    !quotesError && (
-                                      <span className="text-xs text-muted-foreground/40">
-                                        sem cotação
-                                      </span>
-                                    )
-                                  ))}
-                                {asset.notes && (
-                                  <span className="text-xs text-muted-foreground/60 truncate">
-                                    {asset.notes}
-                                  </span>
-                                )}
-                              </div>
-                              {/* Row 3: preço teto */}
+                                      <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                                      Editar
+                                    </DropdownMenu.Item>
+                                    <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                                    <DropdownMenu.Item
+                                      onSelect={() => setConfirmDelete(asset)}
+                                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-500/10 focus:bg-red-500/10"
+                                    >
+                                      <TrashIcon className="h-3.5 w-3.5" />
+                                      Excluir
+                                    </DropdownMenu.Item>
+                                  </DropdownMenu.Content>
+                                </DropdownMenu.Portal>
+                              </DropdownMenu.Root>
+                            </div>
+
+                            {asset.notes && (
+                              <p className="mt-1 truncate text-xs text-muted-foreground/60">
+                                {asset.notes}
+                              </p>
+                            )}
+
+                              {/* Preço teto — segunda linha, quando o ativo tem os dados */}
                               {precoTeto &&
                                 (precoTeto.bazin != null ||
                                   precoTeto.graham != null) && (
                                   <Tooltip.Provider delayDuration={200}>
-                                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                                       {precoTeto.bazin != null &&
                                         (() => {
                                           const b = quote
@@ -352,7 +433,7 @@ export function AssetList({
                                               <Tooltip.Trigger asChild>
                                                 <div className="inline-flex items-center gap-1.5 cursor-default">
                                                   <span className="text-[11px] text-muted-foreground">
-                                                    Preço teto Bazin:
+                                                    Bazin
                                                   </span>
                                                   <QuestionMarkCircledIcon className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />
                                                   <span className="text-[11px] font-semibold tabular-nums text-foreground">
@@ -410,7 +491,7 @@ export function AssetList({
                                               <Tooltip.Trigger asChild>
                                                 <div className="inline-flex items-center gap-1.5 cursor-default">
                                                   <span className="text-[11px] text-muted-foreground">
-                                                    Preço Justo Graham:
+                                                    Graham
                                                   </span>
                                                   <QuestionMarkCircledIcon className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />
                                                   <span className="text-[11px] font-semibold tabular-nums text-foreground">
@@ -459,78 +540,6 @@ export function AssetList({
                                     </div>
                                   </Tooltip.Provider>
                                 )}
-                            </div>
-
-                            {/* Right: total value */}
-                            <div className="flex-shrink-0 text-right">
-                              {hideValues ? (
-                                <p className="text-sm font-semibold tabular-nums text-foreground">
-                                  {HIDDEN_VALUE}
-                                </p>
-                              ) : refreshing ||
-                                (BRAPI_CATEGORIES.includes(asset.category) &&
-                                  quotesLoading) ? (
-                                <>
-                                  <div className="h-4 w-16 animate-pulse rounded bg-muted" />
-                                  {isUsd && (
-                                    <div className="mt-1 h-3 w-12 animate-pulse rounded bg-muted ml-auto" />
-                                  )}
-                                </>
-                              ) : isUsd ? (
-                                <>
-                                  <p className="text-sm font-semibold tabular-nums text-foreground">
-                                    {formatUsd(displayAmount)}
-                                  </p>
-                                  {brlValue != null ? (
-                                    <p className="text-xs tabular-nums text-muted-foreground">
-                                      ≈ {formatCurrency(brlValue)}
-                                    </p>
-                                  ) : (
-                                    <p className="text-xs text-yellow-600 dark:text-yellow-400">
-                                      sem conversão USD
-                                    </p>
-                                  )}
-                                </>
-                              ) : (
-                                <p className="text-sm font-semibold tabular-nums text-foreground">
-                                  {formatCurrency(displayAmount)}
-                                </p>
-                              )}
-                            </div>
-                            <DropdownMenu.Root>
-                              <DropdownMenu.Trigger asChild>
-                                <button
-                                  type="button"
-                                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                                  aria-label="Opções"
-                                >
-                                  <DotsHorizontalIcon className="h-4 w-4" />
-                                </button>
-                              </DropdownMenu.Trigger>
-                              <DropdownMenu.Portal>
-                                <DropdownMenu.Content
-                                  align="end"
-                                  sideOffset={4}
-                                  className="z-50 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg animate-in fade-in-0 zoom-in-95"
-                                >
-                                  <DropdownMenu.Item
-                                    onSelect={() => setEditAsset(asset)}
-                                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
-                                  >
-                                    <Pencil1Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                                    Editar
-                                  </DropdownMenu.Item>
-                                  <DropdownMenu.Separator className="my-1 h-px bg-border" />
-                                  <DropdownMenu.Item
-                                    onSelect={() => setConfirmDelete(asset)}
-                                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-500 outline-none hover:bg-red-500/10 focus:bg-red-500/10"
-                                  >
-                                    <TrashIcon className="h-3.5 w-3.5" />
-                                    Excluir
-                                  </DropdownMenu.Item>
-                                </DropdownMenu.Content>
-                              </DropdownMenu.Portal>
-                            </DropdownMenu.Root>
                           </div>
                         );
                       })}

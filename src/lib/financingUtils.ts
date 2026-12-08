@@ -202,6 +202,28 @@ export function balanceBefore(row: ScheduleLike): number {
 
 export type FinancingTerms = Pick<Financing, 'system' | 'monthly_rate'>
 
+/**
+ * The payments that sit past the start of the open tail.
+ *
+ * Every rebuild below generates a *contiguous* block from `unpaid[0].number`,
+ * but "open" is not contiguous: any row can be paid, or have its payment
+ * undone, from the schedule table. With 8, 9 and 10 paid and 7 reopened, a
+ * rebuild from 7 emits 7, 8, 9, 10… — rows that land on top of real payments,
+ * and a balance for 7 that ignores three installments which have already left
+ * the account.
+ *
+ * So an empty result is the precondition for amortising or re-anchoring: it
+ * says everything from the first open installment onward is still open. The
+ * database refuses the write regardless; this is what lets the screen say so
+ * before the user tries.
+ */
+export function paidAfterTailStart(installments: FinancingInstallment[]): FinancingInstallment[] {
+  const rows = [...installments].sort((a, b) => a.number - b.number)
+  const firstOpen = rows.find((r) => !r.paid)
+  if (!firstOpen) return []
+  return rows.filter((r) => r.paid && r.number > firstOpen.number)
+}
+
 export interface RebuildInput {
   financing: FinancingTerms
   /** The unpaid tail, in installment order — it is what gets replaced. */
@@ -327,8 +349,16 @@ export interface FinancingSummary {
   overdueCount: number
   /** Outstanding balance: what the next open installment is charged against. */
   balance: number
-  /** Cash already out: installments actually paid plus every amortisation. */
+  /** Cash already out: the down payment, installments paid, amortisations. */
   paidAmount: number
+  /** The down payment on its own, since it is not part of any installment. */
+  downPayment: number
+  /**
+   * What the thing ends up costing: everything paid plus everything still
+   * owed, charges included. Not the same as `principal` — that is only the
+   * slice the bank lent.
+   */
+  totalCost: number
   /** Interest still ahead, across the open tail. */
   interestAhead: number
   /** Seguros and taxas still ahead — outside the balance, inside the cash out. */
@@ -368,6 +398,7 @@ export function financingSummary(
   amortizations: FinancingAmortization[] = [],
   today = todayISO(),
   charges = 0,
+  downPayment = 0,
 ): FinancingSummary {
   const rows = [...installments].sort((a, b) => a.number - b.number)
   const paid = rows.filter((r) => r.paid)
@@ -382,13 +413,23 @@ export function financingSummary(
     openCount: open.length,
     overdueCount: open.filter((r) => r.due_date < today).length,
     balance: nextDue ? balanceBefore(nextDue) : 0,
-    paidAmount: round2(paid.reduce((sum, r) => sum + paidValue(r), 0) + amortized),
+    paidAmount: round2(
+      downPayment + paid.reduce((sum, r) => sum + paidValue(r), 0) + amortized,
+    ),
+    downPayment,
     interestAhead: round2(open.reduce((sum, r) => sum + r.interest, 0)),
     chargesAhead: round2(charges * open.length),
     remainingToPay: round2(open.reduce((sum, r) => sum + r.amount, 0) + charges * open.length),
     nextDue,
     nextDueTotal: nextDue ? installmentTotal(nextDue, charges) : 0,
     monthlyCharges: charges,
+    totalCost: round2(
+      downPayment +
+        paid.reduce((sum, r) => sum + paidValue(r), 0) +
+        amortized +
+        open.reduce((sum, r) => sum + r.amount, 0) +
+        charges * open.length,
+    ),
     progressPct: rows.length === 0 ? 0 : (paid.length / rows.length) * 100,
     settled: rows.length > 0 && open.length === 0,
   }

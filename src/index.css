@@ -4,37 +4,76 @@
 
 @layer base {
   :root {
-    --background: 248 30% 98%;
-    --foreground: 248 20% 12%;
-    --primary: 258 82% 56%;
-    --primary-foreground: 0 0% 100%;
-    --muted: 248 25% 93%;
-    --muted-foreground: 248 12% 50%;
-    --border: 248 20% 88%;
-    --card: 0 0% 100%;
-    --card-foreground: 248 20% 12%;
-    --sidebar: 252 65% 15%;
-    --success: 160 84% 36%;
+    /* Light: creme e verde-garrafa, com o ouro como realce.
+       #FCD800 (ouro) · #FFEEC3 (creme) · #005335 (verde) */
+    --background: 44 78% 95%;
+    --foreground: 160 45% 9%;
+    --primary: 158 100% 16%;
+    --primary-foreground: 45 100% 97%;
+    --brand: 158 100% 16%;
+    --brand-deep: 162 100% 9%;
+    --accent: 51 100% 49%;
+    --accent-foreground: 160 100% 10%;
+    --muted: 152 28% 89%;
+    --muted-foreground: 158 22% 32%;
+    --border: 155 24% 80%;
+    --card: 150 40% 99%;
+    --card-foreground: 160 45% 9%;
+    /* The sidebar is its own surface, a shade deeper than the page in light
+       and a shade darker in dark. It had been declared here and then ignored:
+       the component painted itself with a slate-50-to-white gradient, so in
+       light the sidebar and the content were both white and the app lost its
+       spatial structure. In light it is now the verde-garrafa itself — see
+       `.sidebar-surface`, which flips the tokens its children read. */
+    --sidebar: 158 100% 16%;
+    --success: 152 90% 24%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 30 15% 15%;
+    --warning: 44 100% 38%;
+    --warning-foreground: 45 100% 97%;
   }
 
   .dark {
-    --background: 252 25% 8%;
-    --foreground: 248 25% 96%;
-    --primary: 258 82% 68%;
-    --primary-foreground: 252 25% 8%;
-    --muted: 252 22% 15%;
-    --muted-foreground: 248 15% 58%;
-    --border: 252 22% 20%;
-    --card: 252 22% 11%;
-    --card-foreground: 248 25% 96%;
-    --sidebar: 252 30% 5%;
-    --success: 160 84% 45%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 92% 55%;
-    --warning-foreground: 0 0% 0%;
+    /* Dark: roxo profundo. #430B57 (fundo) · #8D31B0 (ação) · #EEC5FD (realce).
+       --primary é aberto o bastante para ser lido como texto sobre o fundo;
+       --brand é o roxo cheio da palheta, que só aparece como superfície com
+       texto branco por cima. */
+    --background: 284 50% 7%;
+    --foreground: 284 55% 95%;
+    --primary: 284 60% 68%;
+    --primary-foreground: 284 80% 10%;
+    --brand: 283 56% 44%;
+    --brand-deep: 284 78% 19%;
+    --accent: 284 93% 88%;
+    --accent-foreground: 284 80% 10%;
+    --muted: 284 30% 17%;
+    --muted-foreground: 284 20% 68%;
+    --border: 284 28% 23%;
+    --card: 284 40% 11%;
+    --card-foreground: 284 55% 95%;
+    --sidebar: 284 62% 5%;
+    --success: 158 70% 52%;
+    --success-foreground: 160 100% 8%;
+    --warning: 51 100% 58%;
+    --warning-foreground: 284 80% 10%;
+  }
+
+  /* O rail do sidebar é uma superfície sólida no light, então os tokens que
+     os filhos leem são redefinidos nele. No dark o rail continua sendo o roxo
+     mais fundo do tema, com os mesmos tokens da página. */
+  .sidebar-surface {
+    --foreground: 45 100% 97%;
+    --muted-foreground: 150 35% 75%;
+    --border: 158 65% 24%;
+    --primary: 51 100% 49%;
+    --primary-foreground: 160 100% 10%;
+  }
+
+  .dark .sidebar-surface {
+    --foreground: 284 55% 95%;
+    --muted-foreground: 284 20% 68%;
+    --border: 284 28% 23%;
+    --primary: 284 60% 68%;
+    --primary-foreground: 284 80% 10%;
   }
 
   * {

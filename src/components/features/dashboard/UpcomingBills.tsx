@@ -1,9 +1,9 @@
 import { clsx } from 'clsx'
 import { useUpcomingInstallments } from '@/hooks/useInstallments'
-import { formatDate, formatCurrency, todayISO } from '@/lib/dateUtils'
+import { formatDate, todayISO } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 export function UpcomingBills() {
   const { hideValues } = useHideValuesStore()
@@ -67,7 +67,7 @@ export function UpcomingBills() {
                     isOverdue ? 'text-red-500' : 'text-foreground'
                   )}
                 >
-                  {hideValues ? HIDDEN_VALUE : formatCurrency(item.amount)}
+                  {maskMoney(item.amount, hideValues)}
                 </span>
               </li>
             )

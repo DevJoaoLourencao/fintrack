@@ -11,6 +11,7 @@ import { VehiclesPage } from '@/pages/VehiclesPage'
 import { InvestmentsPage } from '@/pages/InvestmentsPage'
 import { AssetsPage } from '@/pages/AssetsPage'
 import { FinancingsPage } from '@/pages/FinancingsPage'
+import { FinancingDetailPage } from '@/pages/FinancingDetailPage'
 import { useAuthListener } from '@/hooks/useAuth'
 
 function Spinner() {
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/investimentos" element={<InvestmentsPage />} />
           <Route path="/bens" element={<AssetsPage />} />
           <Route path="/financiamentos" element={<FinancingsPage />} />
+          <Route path="/financiamentos/:id" element={<FinancingDetailPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

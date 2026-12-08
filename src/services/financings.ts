@@ -6,7 +6,6 @@ import type {
   FinancingCreate,
   FinancingEdit,
   FinancingInstallment,
-  FinancingInstallmentCreate,
 } from '@/domain'
 import { supabase } from '@/lib/supabase'
 import {
@@ -14,51 +13,31 @@ import {
   buildSchedule,
   rebuildAfterAmortization,
   rebuildFromBalance,
-  type ScheduleRow,
 } from '@/lib/financingUtils'
 
-function toRows(
-  userId: string,
-  financingId: string,
-  schedule: ScheduleRow[],
-): FinancingInstallmentCreate[] {
-  return schedule.map((row) => ({
-    user_id: userId,
-    financing_id: financingId,
-    number: row.number,
-    due_date: row.due_date,
-    amount: row.amount,
-    interest: row.interest,
-    principal: row.principal,
-    balance_after: row.balance_after,
-    paid: false,
-    paid_at: null,
-    paid_amount: null,
-  }))
-}
-
-// Writes a tail of schedule rows, updating the ones that already sit on those
-// numbers. The unique constraint on (financing_id, number) is what makes this
-// an in-place rewrite rather than a pile of duplicates.
-async function upsertRows(rows: FinancingInstallmentCreate[]): Promise<void> {
-  if (rows.length === 0) return
-  const { error } = await supabase
-    .from('financing_installments')
-    .upsert(rows, { onConflict: 'financing_id,number' })
-  if (error) throw error
-}
-
-// Drops open installments past `lastNumber`. Reducing the term leaves a tail of
-// rows the rebuilt schedule no longer reaches, and they would otherwise keep
-// showing up as owed. Paid rows are never touched — history stays put.
-async function deleteOpenAfter(financingId: string, lastNumber: number): Promise<void> {
-  const { error } = await supabase
-    .from('financing_installments')
-    .delete()
-    .eq('financing_id', financingId)
-    .eq('paid', false)
-    .gt('number', lastNumber)
-  if (error) throw error
+/**
+ * Rewriting a schedule and recording the event that caused it are one write,
+ * so they go through a Postgres function and commit or roll back together
+ * (`20261207145349_financing_atomic_writes.sql`). The arithmetic still lives
+ * only in `lib/financingUtils.ts`: the generated rows travel to the function
+ * as jsonb, which is exactly `ScheduleRow`'s shape.
+ *
+ * That function also refuses to rewrite a tail with paid installments inside
+ * it, and its upsert never writes the payment columns at all. Those two guards
+ * are why the hand-rolled compensation this service used to carry is gone —
+ * there is no half-applied state left to undo.
+ */
+function rpcFailed(error: { message: string }): never {
+  if (error.message.includes('FINANCING_PAID_IN_TAIL')) {
+    throw new Error(
+      'Há parcelas pagas depois da primeira em aberto. ' +
+        'Acerte a ordem dos pagamentos antes de amortizar ou atualizar pelo extrato.',
+    )
+  }
+  if (error.message.includes('FINANCING_NOT_FOUND')) {
+    throw new Error('Financiamento não encontrado ou de outro usuário.')
+  }
+  throw error as Error
 }
 
 export const financingService = {
@@ -74,18 +53,10 @@ export const financingService = {
 
   /**
    * Creates the contract and its whole schedule. A financing with no
-   * installments is unreadable in every screen, so a failed schedule insert
-   * takes the contract down with it instead of leaving an orphan row.
+   * installments is unreadable in every screen, so the two inserts are one
+   * transaction rather than an insert plus a best-effort delete.
    */
-  async create(userId: string, data: FinancingCreate): Promise<Financing> {
-    const { data: row, error } = await supabase
-      .from('financings')
-      .insert({ ...data, user_id: userId })
-      .select()
-      .single()
-    if (error) throw error
-    const financing = row as Financing
-
+  async create(data: FinancingCreate): Promise<Financing> {
     const schedule = buildSchedule({
       balance: data.principal,
       ratePct: data.monthly_rate,
@@ -94,14 +65,15 @@ export const financingService = {
       firstDueDate: data.first_due_date,
     })
 
-    try {
-      await upsertRows(toRows(userId, financing.id, schedule))
-    } catch (err) {
-      await supabase.from('financings').delete().eq('id', financing.id)
-      throw err
-    }
+    const { data: row, error } = await supabase
+      .rpc('create_financing_with_schedule', {
+        p_financing: data,
+        p_rows: schedule,
+      })
+      .single()
 
-    return financing
+    if (error) rpcFailed(error)
+    return row as Financing
   },
 
   // Only the labels. Changing principal, rate, term or first due date would
@@ -118,7 +90,7 @@ export const financingService = {
     return row as Financing
   },
 
-  // Installments and amortisations cascade away in the database.
+  // Installments, amortisations and documents cascade away in the database.
   async remove(id: string): Promise<void> {
     const { error } = await supabase.from('financings').delete().eq('id', id)
     if (error) throw error
@@ -163,31 +135,6 @@ export const financingInstallmentService = {
   },
 }
 
-// Puts a tail back exactly as it was: the original rows return to their
-// numbers and anything the rebuild created beyond them goes away. Used to undo
-// a schedule rewrite whose bookkeeping row failed to land.
-async function restoreTail(original: FinancingInstallment[]): Promise<void> {
-  if (original.length === 0) return
-  await upsertRows(
-    original.map((row) => ({
-      user_id: row.user_id,
-      financing_id: row.financing_id,
-      number: row.number,
-      due_date: row.due_date,
-      amount: row.amount,
-      interest: row.interest,
-      principal: row.principal,
-      balance_after: row.balance_after,
-      paid: false,
-      paid_at: null,
-      paid_amount: null,
-    })),
-  ).catch(() => {
-    // Nothing else to undo — the original failure is what matters.
-  })
-  await deleteOpenAfter(original[0].financing_id, original[original.length - 1].number).catch(() => {})
-}
-
 export interface SyncBalanceInput {
   financing: Financing
   /** The open tail, in installment order. */
@@ -212,11 +159,10 @@ export const financingBalanceService = {
   },
 
   /**
-   * Re-anchors the schedule on the balance the bank reports. Same write order
-   * as an amortisation — schedule first, bookkeeping last — because only that
-   * order can be rolled back from what is still in memory.
+   * Re-anchors the schedule on the balance the bank reports. Not a payment: it
+   * moves the schedule and never touches the "já pago" total.
    */
-  async create(userId: string, input: SyncBalanceInput): Promise<{ installment: number; term: number }> {
+  async create(input: SyncBalanceInput): Promise<{ installment: number; term: number }> {
     const { financing, unpaid, balance, termMonths, appliedAt, notes } = input
     if (unpaid.length === 0) throw new Error('Financiamento já quitado.')
 
@@ -225,25 +171,19 @@ export const financingBalanceService = {
     const rebuilt = rebuildFromBalance({ financing, unpaid, balance, termMonths })
     if (rebuilt.length === 0) throw new Error('Informe um saldo e um prazo maiores que zero.')
 
-    await upsertRows(toRows(userId, financing.id, rebuilt))
-    await deleteOpenAfter(financing.id, rebuilt[rebuilt.length - 1].number)
-
-    const { error } = await supabase.from('financing_balance_updates').insert({
-      user_id: userId,
-      financing_id: financing.id,
-      balance,
-      previous,
-      term_months: rebuilt.length,
-      applied_at: appliedAt,
-      from_number: first.number,
-      notes,
+    const { error } = await supabase.rpc('sync_financing_balance', {
+      p_financing_id: financing.id,
+      p_rows: rebuilt,
+      p_last_number: rebuilt[rebuilt.length - 1].number,
+      p_balance: balance,
+      p_previous: previous,
+      p_term_months: rebuilt.length,
+      p_applied_at: appliedAt,
+      p_from_number: first.number,
+      p_notes: notes,
     })
 
-    if (error) {
-      await restoreTail(unpaid)
-      throw error
-    }
-
+    if (error) rpcFailed(error)
     return { installment: rebuilt[0].amount, term: rebuilt.length }
   },
 }
@@ -280,14 +220,9 @@ export const financingAmortizationService = {
 
   /**
    * Applies an extraordinary payment: the open tail is rebuilt from the reduced
-   * balance and the event is recorded next to it.
-   *
-   * The schedule is rewritten first and the event written last, because a
-   * failure there can be undone — the original tail is still in memory. The
-   * other order would leave an amortisation on the screen that no installment
-   * reflects.
+   * balance and the event is recorded alongside it, in one transaction.
    */
-  async create(userId: string, input: AmortizeInput): Promise<AmortizeResult> {
+  async create(input: AmortizeInput): Promise<AmortizeResult> {
     const { financing, unpaid, amount, effect, appliedAt, notes } = input
     if (unpaid.length === 0) throw new Error('Financiamento já quitado.')
 
@@ -302,33 +237,28 @@ export const financingAmortizationService = {
       throw new Error('A parcela atual não cobre os juros do saldo. Use "reduzir parcela".')
     }
 
-    await upsertRows(toRows(userId, financing.id, rebuilt))
-    const lastNumber = settled ? first.number - 1 : rebuilt[rebuilt.length - 1].number
-    await deleteOpenAfter(financing.id, lastNumber)
-
     // Measured here because this is the only moment both tails exist: the old
-    // one is still in memory and the new one has just been written.
+    // one is still in memory and the new one has only just been generated.
     const interestBefore = unpaid.reduce((sum, r) => sum + r.interest, 0)
     const interestAfter = rebuilt.reduce((sum, r) => sum + r.interest, 0)
     const interestSaved = Math.round((interestBefore - interestAfter) * 100) / 100
     const monthsSaved = unpaid.length - rebuilt.length
 
-    const { error } = await supabase.from('financing_amortizations').insert({
-      user_id: userId,
-      financing_id: financing.id,
-      amount,
-      effect,
-      applied_at: appliedAt,
-      from_number: first.number,
-      interest_saved: interestSaved,
-      months_saved: monthsSaved,
-      notes,
+    const { error } = await supabase.rpc('amortize_financing', {
+      p_financing_id: financing.id,
+      p_rows: rebuilt,
+      // Settling leaves nothing open: the prune stops just before the tail.
+      p_last_number: settled ? first.number - 1 : rebuilt[rebuilt.length - 1].number,
+      p_amount: amount,
+      p_effect: effect,
+      p_applied_at: appliedAt,
+      p_from_number: first.number,
+      p_interest_saved: interestSaved,
+      p_months_saved: monthsSaved,
+      p_notes: notes,
     })
 
-    if (error) {
-      await restoreTail(unpaid)
-      throw error
-    }
+    if (error) rpcFailed(error)
 
     return {
       settled,

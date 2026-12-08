@@ -1,6 +1,5 @@
-import { formatCurrency } from '@/lib/dateUtils'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 interface SummaryCardsProps {
   totalGasto: number
@@ -24,7 +23,7 @@ function Tile({ label, value, valueClass, accentClass, hideValues }: TileProps) 
       <div className={`absolute inset-y-0 left-0 w-[3px] ${accentClass}`} />
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className={`mt-2 text-2xl font-bold ${valueClass}`}>
-        {hideValues ? HIDDEN_VALUE : formatCurrency(value)}
+        {maskMoney(value, hideValues)}
       </p>
     </div>
   )

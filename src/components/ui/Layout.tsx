@@ -4,6 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { clsx } from 'clsx'
 import { ThemeToggle } from './ThemeToggle'
+import { ICON_BUTTON } from './iconButton'
 import { useAuth } from '@/hooks/useAuth'
 import { useEnsureRecurring } from '@/hooks/useEnsureRecurring'
 import {
@@ -13,6 +14,7 @@ import {
 } from '@radix-ui/react-icons'
 import { useNavStore } from '@/stores/navStore'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { FinancingCrumb } from '@/components/features/financings/FinancingCrumb'
 
 const ALL_NAV_ITEMS = [
   { to: '/dashboard',      key: null,             label: 'Dashboard',        icon: DashboardIcon },
@@ -37,7 +39,7 @@ function UserMenu({ email, onSignOut }: { email: string; onSignOut: () => void }
           className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"
           aria-label="Menu do usuário"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-500/20 text-violet-600 dark:text-violet-400">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary">
             <PersonIcon className="h-3.5 w-3.5" />
           </span>
           <span className="max-w-[120px] truncate text-sm font-medium text-foreground">{name}</span>
@@ -91,19 +93,20 @@ function SidebarContent({
     <>
       {/* Logo */}
       <div className={clsx(
-        'flex h-16 flex-shrink-0 items-center border-b border-border/60 dark:border-white/8',
+        'flex h-16 flex-shrink-0 items-center border-b border-border',
         collapsed ? 'justify-center px-2' : 'justify-between px-5'
       )}>
-        {!collapsed && (
-          <div className="flex items-center gap-2.5">
-            <div className="relative">
-              <div className="absolute inset-0 rounded-lg bg-violet-500 blur-md opacity-40 dark:opacity-50" />
-              <div className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-400 to-indigo-600 shadow-lg shadow-violet-500/30 dark:shadow-violet-900/60">
-                <span className="text-sm font-bold text-white leading-none">$</span>
-              </div>
-            </div>
-            <span className="text-base font-bold tracking-tight text-foreground dark:text-white">fintrack</span>
-          </div>
+        {/* A flat mark and the wordmark. The gradient tile with a blurred glow
+            behind it was the most dated thing on screen, and the `$` was the
+            wrong currency for this app anyway. */}
+        {collapsed ? (
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-sm font-bold leading-none text-primary-foreground">
+            f
+          </span>
+        ) : (
+          <span className="text-[17px] font-semibold -tracking-[0.02em] text-foreground">
+            fintrack
+          </span>
         )}
 
         <div className="flex items-center gap-1">
@@ -111,7 +114,7 @@ function SidebarContent({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="rounded-lg p-1.5 text-muted-foreground dark:text-white/35 hover:bg-muted hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white/70 transition-colors"
+              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
               aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
             >
               {collapsed
@@ -124,7 +127,7 @@ function SidebarContent({
             <button
               type="button"
               onClick={onNavClick}
-              className="rounded-lg p-1.5 text-muted-foreground dark:text-white/35 hover:bg-muted hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white/70 transition-colors"
+              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
               aria-label="Fechar menu"
             >
               <Cross2Icon className="h-4 w-4" />
@@ -136,35 +139,45 @@ function SidebarContent({
       {/* Navigation */}
       <NavigationMenu.Root
         orientation="vertical"
-        className={clsx('flex-1 pt-4 overflow-y-auto', collapsed ? 'px-2' : 'px-3')}
+        className={clsx('flex flex-1 flex-col overflow-y-auto pt-4', collapsed ? 'px-2' : 'px-3')}
       >
-        <NavigationMenu.List className="flex flex-col gap-0.5">
-          {navItems.map(({ to, label, icon: Icon }) => {
-            const isActive = pathname === to
+        <NavigationMenu.List className="flex flex-1 flex-col gap-0.5">
+          {navItems.map(({ to, label, icon: Icon }, i) => {
+            // Also active on child routes, so opening one financing keeps
+            // Financiamentos marked instead of leaving nothing selected.
+            const isActive = pathname === to || pathname.startsWith(`${to}/`)
+            // Configurações is not one of the ledgers, so a gap sets it apart
+            // instead of letting it trail them as a seventh peer.
+            const apart = i === navItems.length - 1 && to === '/configuracoes'
             return (
-              <NavigationMenu.Item key={to}>
+              <NavigationMenu.Item key={to} className={clsx(apart && 'mt-3')}>
                 <NavigationMenu.Link asChild>
                   <Link
                     to={to}
                     onClick={onNavClick}
                     title={collapsed ? label : undefined}
                     className={clsx(
-                      'relative flex items-center rounded-xl py-2.5 text-sm font-medium transition-all duration-150',
-                      collapsed ? 'justify-center px-0' : 'gap-3 px-3',
+                      // One signal for "you are here": the marker, plus the
+                      // label coming up to full strength. The tinted pill, its
+                      // shadow and the recoloured icon were three devices
+                      // saying the same thing.
+                      'relative flex items-center rounded-lg py-2 text-[13px] transition-colors',
+                      collapsed ? 'justify-center px-0' : 'gap-3 pl-4 pr-3',
                       isActive
-                        ? 'bg-violet-50 text-violet-700 shadow-sm shadow-violet-100 dark:bg-white/[0.13] dark:text-white dark:shadow-black/20'
-                        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-white/55 dark:hover:bg-white/[0.06] dark:hover:text-white/85'
+                        ? 'font-semibold text-foreground'
+                        : 'font-medium text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground'
                     )}
+                    aria-current={isActive ? 'page' : undefined}
                   >
-                    {isActive && !collapsed && (
-                      <span className="absolute left-2 h-4 w-0.5 rounded-full bg-violet-500 dark:bg-violet-400" />
+                    {isActive && (
+                      <span
+                        className={clsx(
+                          'absolute rounded-full bg-primary',
+                          collapsed ? 'inset-x-2 bottom-0.5 h-0.5' : 'left-0 h-4 w-[3px]'
+                        )}
+                      />
                     )}
-                    <Icon
-                      className={clsx(
-                        'h-4 w-4 flex-shrink-0 transition-colors',
-                        isActive ? 'text-violet-500 dark:text-violet-300' : 'text-slate-400 dark:text-white/40'
-                      )}
-                    />
+                    <Icon className="h-4 w-4 flex-shrink-0" />
                     {!collapsed && label}
                   </Link>
                 </NavigationMenu.Link>
@@ -175,39 +188,33 @@ function SidebarContent({
       </NavigationMenu.Root>
 
       {/* Bottom controls */}
-      <div className="border-t border-border/60 dark:border-white/8 flex-shrink-0">
+      <div className="flex-shrink-0 border-t border-border">
         {collapsed ? (
           <div className="flex flex-col items-center gap-1 py-3">
             <button
               type="button"
               onClick={toggleHideValues}
-              className="rounded-lg p-2 text-muted-foreground dark:text-white/35 hover:text-foreground dark:hover:text-white/70 transition-colors"
+              className={ICON_BUTTON}
               aria-label={hideValues ? 'Exibir valores' : 'Ocultar valores'}
+              title={hideValues ? 'Exibir valores' : 'Ocultar valores'}
             >
               {hideValues ? <EyeClosedIcon className="h-4 w-4" /> : <EyeOpenIcon className="h-4 w-4" />}
             </button>
-            <div className="py-1">
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
           </div>
         ) : (
-          <>
-            <div className="px-5 py-3 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground dark:text-white/35">Valores</span>
-              <button
-                type="button"
-                onClick={toggleHideValues}
-                className="rounded-lg p-1 text-muted-foreground dark:text-white/35 hover:text-foreground dark:hover:text-white/70 transition-colors"
-                aria-label={hideValues ? 'Exibir valores' : 'Ocultar valores'}
-              >
-                {hideValues ? <EyeClosedIcon className="h-4 w-4" /> : <EyeOpenIcon className="h-4 w-4" />}
-              </button>
-            </div>
-            <div className="px-5 py-3 flex items-center justify-between border-t border-border/60 dark:border-white/8">
-              <span className="text-xs text-muted-foreground dark:text-white/35">Tema</span>
-              <ThemeToggle />
-            </div>
-          </>
+          <div className="flex items-center gap-1 px-3 py-3">
+            <button
+              type="button"
+              onClick={toggleHideValues}
+              className={ICON_BUTTON}
+              aria-label={hideValues ? 'Exibir valores' : 'Ocultar valores'}
+              title={hideValues ? 'Exibir valores' : 'Ocultar valores'}
+            >
+              {hideValues ? <EyeClosedIcon className="h-4 w-4" /> : <EyeOpenIcon className="h-4 w-4" />}
+            </button>
+            <ThemeToggle />
+          </div>
         )}
       </div>
     </>
@@ -237,6 +244,11 @@ export function Layout() {
   }, [user?.id])
 
   const navItems = ALL_NAV_ITEMS.filter((item) => item.key === null || isVisible(item.key))
+
+  // On /financiamentos/:id the header shows the trail instead of a title.
+  const financingId = pathname.startsWith('/financiamentos/')
+    ? pathname.split('/')[2] || null
+    : null
 
   const handleSignOut = async () => {
     await signOut()
@@ -277,8 +289,7 @@ export function Layout() {
         <aside
           className={clsx(
             'absolute left-0 top-0 h-full w-64 flex flex-col',
-            'border-r border-border bg-gradient-to-b from-slate-50 to-white',
-            'dark:border-transparent dark:from-violet-950 dark:via-indigo-950 dark:to-slate-950',
+            'sidebar-surface border-r border-border bg-sidebar',
             'shadow-2xl',
             'transition-transform duration-300 ease-in-out',
             mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -296,8 +307,7 @@ export function Layout() {
       <aside
         className={clsx(
           'hidden md:flex flex-shrink-0 flex-col overflow-hidden',
-          'border-r border-border bg-gradient-to-b from-slate-50 to-white',
-          'dark:border-transparent dark:from-violet-950 dark:via-indigo-950 dark:to-slate-950',
+          'sidebar-surface border-r border-border bg-sidebar',
           'transition-[width] duration-300 ease-in-out',
           sidebarCollapsed ? 'w-14' : 'w-60'
         )}
@@ -333,9 +343,24 @@ export function Layout() {
                 }
               </span>
             </button>
-            <h1 className="text-base font-semibold text-foreground">
-              {navItems.find((n) => n.to === pathname)?.label ?? 'fintrack'}
-            </h1>
+            {financingId ? (
+              <nav aria-label="Trilha de navegação" className="flex min-w-0 items-center gap-1.5">
+                <Link
+                  to="/financiamentos"
+                  className="rounded text-base text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Financiamentos
+                </Link>
+                <span aria-hidden className="text-muted-foreground/50">/</span>
+                <h1 className="min-w-0 truncate text-base font-semibold text-foreground">
+                  <FinancingCrumb id={financingId} />
+                </h1>
+              </nav>
+            ) : (
+              <h1 className="text-base font-semibold text-foreground">
+                {navItems.find((n) => n.to === pathname)?.label ?? 'fintrack'}
+              </h1>
+            )}
           </div>
           {user?.email && (
             <UserMenu email={user.email} onSignOut={handleSignOut} />

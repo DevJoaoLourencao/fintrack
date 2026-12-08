@@ -22,6 +22,7 @@ export const queryKeys = {
   financingInstallments: (userId: string) => ['financings', 'installments', userId] as const,
   financingAmortizations: (userId: string) => ['financings', 'amortizations', userId] as const,
   financingBalanceUpdates: (userId: string) => ['financings', 'balance-updates', userId] as const,
+  financingDocuments: (userId: string) => ['financings', 'documents', userId] as const,
   // Prefix matchers, for invalidating every month/variant at once.
   installmentsAll: () => ['installments'] as const,
   // A financing, its schedule and its amortisations always move together:

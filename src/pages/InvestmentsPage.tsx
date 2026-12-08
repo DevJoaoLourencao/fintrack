@@ -1,5 +1,4 @@
-import { AllocationChart } from "@/components/features/investments/AllocationChart";
-import { AllocationTargetChart } from "@/components/features/investments/AllocationTargetChart";
+import { AllocationGapChart } from "@/components/features/investments/AllocationGapChart";
 import { AssetList } from "@/components/features/investments/AssetList";
 import { InvestmentDialog } from "@/components/features/investments/InvestmentDialog";
 import { PortfolioEvolutionChart } from "@/components/features/investments/PortfolioEvolutionChart";
@@ -14,61 +13,17 @@ import {
   useInvestmentAssetsQuery,
   useInvestmentSnapshotsQuery,
 } from "@/hooks/useInvestments";
-import { ASSET_CATEGORIES } from "@/lib/assetUtils";
 import { formatCurrency } from "@/lib/dateUtils";
 import { useHideValuesStore } from "@/stores/hideValuesStore";
 import { PlusIcon, UpdateIcon } from "@radix-ui/react-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = "••••••";
 
 const PARTIAL_WARNING = "conversão USD indisponível — total parcial";
 
-function SummaryCard({
-  label,
-  value,
-  color,
-  isLoading,
-  hideValues,
-  warning,
-}: {
-  label: string;
-  value: number;
-  color?: string;
-  isLoading: boolean;
-  hideValues: boolean;
-  warning?: boolean;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
-      <div className="flex items-center gap-1.5">
-        {color && (
-          <span
-            className="h-2 w-2 rounded-full flex-shrink-0"
-            style={{ backgroundColor: color }}
-          />
-        )}
-        <p className="text-xs text-muted-foreground">{label}</p>
-      </div>
-      {isLoading ? (
-        <div className="mt-1 h-6 w-24 animate-pulse rounded bg-muted" />
-      ) : (
-        <>
-          <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
-            {hideValues ? HIDDEN_VALUE : formatCurrency(value)}
-          </p>
-          {warning && (
-            <p className="mt-0.5 text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
-              {PARTIAL_WARNING}
-            </p>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
 
 export function InvestmentsPage() {
   const [addOpen, setAddOpen] = useState(false);
@@ -90,17 +45,8 @@ export function InvestmentsPage() {
     usdRate,
     rateLoading,
     rateError,
-    toBrl,
   } = useAssetValuation(assets);
 
-  // Categories holding at least one asset that could not be converted to BRL.
-  const incompleteByCategory = useMemo(() => {
-    const set = new Set<AssetCategory>();
-    for (const asset of assets) {
-      if (toBrl(asset) == null) set.add(asset.category);
-    }
-    return set;
-  }, [assets, toBrl]);
 
   const fundamentalsTickers = assets
     .filter((a) => (["acoes", "fiis"] as AssetCategory[]).includes(a.category))
@@ -128,83 +74,59 @@ export function InvestmentsPage() {
   const isLoading =
     snapshotsLoading || assetsLoading || rateLoading || refreshing;
 
-  const assetSnapshot = useMemo(
-    () => ({
-      id: "current",
-      user_id: "",
-      date: "",
-      notes: null,
-      created_at: "",
-      acoes: byCategory.acoes,
-      fiis: byCategory.fiis,
-      cripto: byCategory.cripto,
-      internacional: byCategory.internacional,
-      renda_fixa: byCategory.renda_fixa,
-      reserva_oportunidade: byCategory.reserva_oportunidade,
-    }),
-    [byCategory],
-  );
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top row: exchange rate + refresh button */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-          <span>🇺🇸</span>
-          <span>Dólar:</span>
-          {rateLoading || rateFetching ? (
-            <span className="h-4 w-14 animate-pulse rounded bg-muted inline-block" />
-          ) : rateError ? (
-            <span className="text-red-500">Erro</span>
-          ) : usdRate ? (
-            <span className="font-semibold text-foreground tabular-nums">
-              {formatCurrency(usdRate)}
-            </span>
-          ) : null}
+      {/* What the portfolio is worth, and the two things you do to it. The
+          number is kept quiet on purpose: the allocation gap below is what
+          this screen is actually for. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Patrimônio investido</p>
+          {isLoading ? (
+            <div className="mt-1.5 h-8 w-48 animate-pulse rounded bg-muted" />
+          ) : (
+            <p className="mt-0.5 text-2xl font-bold tabular-nums text-foreground">
+              {maskMoney(total, hideValues)}
+            </p>
+          )}
+          {incomplete && !isLoading && (
+            <p className="mt-0.5 text-[11px] text-yellow-600 dark:text-yellow-400">
+              {PARTIAL_WARNING}
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={handleRefreshAll}
-          disabled={refreshing}
-          className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
-        >
-          <UpdateIcon
-            className={clsx("h-3.5 w-3.5", refreshing && "animate-spin")}
-          />
-          {refreshing ? "Atualizando…" : "Atualizar"}
-        </button>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+            <span>🇺🇸</span>
+            <span>Dólar:</span>
+            {rateLoading || rateFetching ? (
+              <span className="inline-block h-4 w-14 animate-pulse rounded bg-muted" />
+            ) : rateError ? (
+              <span className="text-red-500">Erro</span>
+            ) : usdRate ? (
+              <span className="font-semibold tabular-nums text-foreground">
+                {formatCurrency(usdRate)}
+              </span>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={handleRefreshAll}
+            disabled={refreshing}
+            className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+          >
+            <UpdateIcon
+              className={clsx("h-3.5 w-3.5", refreshing && "animate-spin")}
+            />
+            {refreshing ? "Atualizando…" : "Atualizar"}
+          </button>
+        </div>
       </div>
 
-      {/* Summary cards — computed from assets */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        <SummaryCard
-          label="Total (BRL)"
-          value={total}
-          isLoading={isLoading}
-          hideValues={hideValues}
-          warning={incomplete}
-        />
-        {ASSET_CATEGORIES.map((c) => (
-          <SummaryCard
-            key={c.key}
-            label={c.label}
-            value={byCategory[c.key]}
-            color={c.color}
-            isLoading={isLoading}
-            hideValues={hideValues}
-            warning={incompleteByCategory.has(c.key)}
-          />
-        ))}
-      </div>
-
-      {/* Allocation charts — current vs target */}
       {!isLoading && total > 0 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <AllocationChart
-            snapshot={{ ...assetSnapshot, usd_rate: usdRate ?? 0 }}
-          />
-          <AllocationTargetChart />
-        </div>
+        <AllocationGapChart byCategory={byCategory} total={total} />
       )}
 
       {/* Asset list */}

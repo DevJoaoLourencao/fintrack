@@ -8,10 +8,10 @@ import { ConfirmDialog } from '@/components/features/ConfirmDialog'
 import { VehicleDialog } from './VehicleDialog'
 import { SellVehicleDialog } from './SellVehicleDialog'
 import { useRemoveVehicle } from '@/hooks/useVehicles'
-import { formatCurrency, formatDate } from '@/lib/dateUtils'
+import { formatDate } from '@/lib/dateUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 interface Props {
   vehicles: Vehicle[]
@@ -114,7 +114,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                       <span className={clsx(
                         'flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
                         v.category === 'moto'
-                          ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                          ? 'bg-primary/15 text-primary'
                           : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
                       )}>
                         {v.category === 'moto' ? 'Moto' : 'Carro'}
@@ -166,7 +166,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                 </div>
                 <div className="mt-2 flex items-center justify-between">
                   <span className="text-sm font-semibold tabular-nums text-foreground">
-                    {hideValues ? HIDDEN_VALUE : formatCurrency(v.purchase_price)}
+                    {maskMoney(v.purchase_price, hideValues)}
                   </span>
                   <button
                     type="button"
@@ -186,7 +186,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                     <span className={clsx(
                       'flex-shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
                       v.category === 'moto'
-                        ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                        ? 'bg-primary/15 text-primary'
                         : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
                     )}>
                       {v.category === 'moto' ? 'Moto' : 'Carro'}
@@ -203,7 +203,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold tabular-nums text-foreground">
-                    {hideValues ? HIDDEN_VALUE : formatCurrency(v.purchase_price)}
+                    {maskMoney(v.purchase_price, hideValues)}
                   </span>
                   <button
                     type="button"
@@ -256,7 +256,7 @@ export function VehicleInventoryTab({ vehicles, isLoading }: Props) {
           <div className="flex items-center justify-between px-4 py-3">
             <span className="text-sm font-medium text-foreground">Total investido</span>
             <span className="text-sm font-semibold tabular-nums text-foreground">
-              {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
+              {maskMoney(total, hideValues)}
             </span>
           </div>
         </div>

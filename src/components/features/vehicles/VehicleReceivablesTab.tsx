@@ -10,8 +10,8 @@ import { useMarkInstallmentPaid, useUnmarkInstallmentPaid, useRemoveVehicleSale,
 import { formatCurrency } from '@/lib/dateUtils'
 import { saleGrossRemaining, saleRemaining, sumSalesRemaining } from '@/lib/vehicleUtils'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { maskMoney } from '@/lib/money'
 
-const HIDDEN_VALUE = '••••••'
 
 interface Props {
   sales: RichVehicleSale[]
@@ -126,7 +126,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
       {filtered.length > 0 && (
         <p className="text-sm text-muted-foreground">
           {filtered.length} {filtered.length === 1 ? 'venda' : 'vendas'} com parcelas pendentes ·{' '}
-          <span className="font-medium text-foreground">{hideValues ? HIDDEN_VALUE : formatCurrency(totalRemaining)} a receber</span>
+          <span className="font-medium text-foreground">{maskMoney(totalRemaining, hideValues)} a receber</span>
         </p>
       )}
 
@@ -158,8 +158,8 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
               <div className="min-w-0">
                 <p className="font-medium text-foreground">{sale.vehicle.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  Vendido por {hideValues ? HIDDEN_VALUE : formatCurrency(sale.total_sale_price)}
-                  {sale.sale_date && ` · comprado por ${hideValues ? HIDDEN_VALUE : formatCurrency(sale.vehicle.purchase_price)}`}
+                  Vendido por {maskMoney(sale.total_sale_price, hideValues)}
+                  {sale.sale_date && ` · comprado por ${maskMoney(sale.vehicle.purchase_price, hideValues)}`}
                 </p>
               </div>
 
@@ -215,17 +215,17 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
 
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {sale.cash_amount > 0 && (
-                <span>{hideValues ? HIDDEN_VALUE : formatCurrency(sale.cash_amount)} à vista</span>
+                <span>{maskMoney(sale.cash_amount, hideValues)} à vista</span>
               )}
               {sale.installments_count > 0 && (
-                <span>{sale.installments_count}x de {hideValues ? HIDDEN_VALUE : formatCurrency(sale.installments_amount)}</span>
+                <span>{sale.installments_count}x de {maskMoney(sale.installments_amount, hideValues)}</span>
               )}
               {sale.trade_description && (
-                <span>Troca: {sale.trade_description}{sale.trade_value > 0 && ` (${hideValues ? HIDDEN_VALUE : formatCurrency(sale.trade_value)})`}</span>
+                <span>Troca: {sale.trade_description}{sale.trade_value > 0 && ` (${maskMoney(sale.trade_value, hideValues)})`}</span>
               )}
               {sale.extra_paid > 0 && (
                 <span className="text-primary font-medium">
-                  + {hideValues ? HIDDEN_VALUE : formatCurrency(sale.extra_paid)} avulso recebido
+                  + {maskMoney(sale.extra_paid, hideValues)} avulso recebido
                 </span>
               )}
             </div>
@@ -241,7 +241,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
                     remainingValue > 0 ? 'text-foreground' : 'text-green-500'
                   )}>
                     {remainingValue > 0
-                      ? `${hideValues ? HIDDEN_VALUE : formatCurrency(remainingValue)} restantes`
+                      ? `${maskMoney(remainingValue, hideValues)} restantes`
                       : 'Quitado'}
                   </span>
                 </div>
@@ -253,7 +253,7 @@ export function VehicleReceivablesTab({ sales, isLoading }: Props) {
                 </div>
                 {sale.extra_paid > 0 && grossRemaining > 0 && (
                   <p className="text-[11px] text-muted-foreground">
-                    Bruto: {hideValues ? HIDDEN_VALUE : formatCurrency(grossRemaining)} · desconto avulso: {hideValues ? HIDDEN_VALUE : formatCurrency(sale.extra_paid)}
+                    Bruto: {maskMoney(grossRemaining, hideValues)} · desconto avulso: {maskMoney(sale.extra_paid, hideValues)}
                   </p>
                 )}
               </div>

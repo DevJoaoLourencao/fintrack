@@ -8,4 +8,4 @@ export type { Installment, RichInstallment, ActiveInstallmentGroup } from './ins
 export type { Invoice, InvoiceCreate } from './invoice'
 export type { PersonalAsset, PersonalAssetCreate, PersonalAssetCategory } from './personalAsset'
 export type { PortfolioNote } from './portfolioNote'
-export type { Financing, FinancingCreate, FinancingEdit, FinancingSystem, FinancingInstallment, FinancingInstallmentCreate, FinancingAmortization, FinancingAmortizationCreate, AmortizationEffect, FinancingBalanceUpdate, FinancingBalanceUpdateCreate } from './financing'
+export type { Financing, FinancingCreate, FinancingEdit, FinancingSystem, FinancingInstallment, FinancingInstallmentCreate, FinancingAmortization, FinancingAmortizationCreate, AmortizationEffect, FinancingBalanceUpdate, FinancingBalanceUpdateCreate, FinancingKind, FinancingItem, ImovelItem, VeiculoItem, OutroItem, FinancingDocument, DocumentCategory } from './financing'
