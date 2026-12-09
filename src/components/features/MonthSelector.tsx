@@ -12,7 +12,7 @@ export function MonthSelector() {
     <div className="flex items-center gap-2">
       <button
         onClick={prev}
-        className="rounded p-1 hover:bg-muted transition-colors"
+        className="rounded p-1 hover:bg-fill-2 transition-colors"
         aria-label="Mês anterior"
       >
         <ChevronLeftIcon className="h-5 w-5" />
@@ -20,7 +20,7 @@ export function MonthSelector() {
       <span className="w-20 text-center font-medium text-sm">{formatMonthLabel(selectedMonth)}</span>
       <button
         onClick={next}
-        className="rounded p-1 hover:bg-muted transition-colors"
+        className="rounded p-1 hover:bg-fill-2 transition-colors"
         aria-label="Próximo mês"
       >
         <ChevronRightIcon className="h-5 w-5" />

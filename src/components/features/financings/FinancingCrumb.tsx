@@ -16,7 +16,7 @@ export function FinancingCrumb({ id }: { id: string }) {
   const financing = financings.find((f) => f.id === id)
 
   if (isLoading && !financing) {
-    return <span className="inline-block h-4 w-32 animate-pulse rounded bg-muted" />
+    return <span className="inline-block h-4 w-32 animate-pulse rounded-md bg-fill" />
   }
 
   return <>{financing?.description ?? 'Financiamento'}</>

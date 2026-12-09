@@ -67,11 +67,11 @@ export function AllocationGapChart({ byCategory, total }: Props) {
 
   return (
     <>
-      <section className="rounded-2xl border border-border/50 bg-card p-5 shadow-card-md">
+      <section className="rounded-2xl bg-card shadow-card p-5">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Distância da meta</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-xs text-label-2">
               {hasTargets
                 ? 'Ordenado pelo maior desvio — o topo é onde o próximo aporte pesa mais.'
                 : 'Defina as metas para ver o quanto cada categoria está fora delas.'}
@@ -80,7 +80,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
           <button
             type="button"
             onClick={() => setConfigOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-label-2 transition-colors hover:border-primary hover:text-primary"
           >
             <GearIcon className="h-3.5 w-3.5" />
             {hasTargets ? 'Ajustar metas' : 'Definir metas'}
@@ -90,7 +90,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
         {isLoading ? (
           <div className="space-y-3">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-7 animate-pulse rounded bg-muted" />
+              <div key={i} className="h-7 animate-pulse rounded-md bg-fill" />
             ))}
           </div>
         ) : (
@@ -114,7 +114,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
 
                   {/* The bar, with the target as a tick across it. */}
                   <div className="relative order-last col-span-3 h-5 sm:order-none sm:col-span-1 sm:col-start-2">
-                    <div className="absolute inset-y-1.5 left-0 right-0 rounded-full bg-muted/50" />
+                    <div className="absolute inset-y-1.5 left-0 right-0 rounded-full bg-fill" />
                     <div
                       className="absolute inset-y-1.5 left-0 rounded-full transition-[width] duration-500"
                       style={{ width: `${actualW}%`, backgroundColor: r.color }}
@@ -128,14 +128,14 @@ export function AllocationGapChart({ byCategory, total }: Props) {
                     )}
                   </div>
 
-                  <div className="text-right text-xs tabular-nums text-muted-foreground sm:col-start-3">
+                  <div className="text-right text-xs tabular text-label-2 sm:col-start-3">
                     <span className="font-semibold text-foreground">{pct(r.actual)}%</span>
                     {r.target > 0 && <span className="ml-1.5">meta {pct(r.target, 0)}%</span>}
                   </div>
 
-                  <div className="text-right text-xs tabular-nums sm:col-start-4">
+                  <div className="text-right text-xs tabular sm:col-start-4">
                     {hasTargets && r.target > 0 && (
-                      <span className={clsx(material ? 'font-semibold text-foreground' : 'text-muted-foreground/60')}>
+                      <span className={clsx(material ? 'font-semibold text-foreground' : 'text-label-2/60')}>
                         {r.gap >= 0 ? '+' : '−'}
                         {pct(Math.abs(r.gap))}
                       </span>
@@ -144,7 +144,7 @@ export function AllocationGapChart({ byCategory, total }: Props) {
 
                   {/* The figure behind the percentage. It lived in a row of
                       summary cards that said the same thing with more space. */}
-                  <div className="hidden text-right text-xs tabular-nums text-muted-foreground sm:col-start-5 sm:block">
+                  <div className="hidden text-right text-xs tabular text-label-2 sm:col-start-5 sm:block">
                     {money(r.value)}
                   </div>
                 </div>

@@ -3,13 +3,13 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { clsx } from 'clsx'
-import * as Dialog from '@radix-ui/react-dialog'
 import * as Select from '@radix-ui/react-select'
 import { ChevronDownIcon, ChevronUpIcon, CheckIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons'
 import { useCardsQuery } from '@/hooks/useCards'
 import { useCategoriesQuery } from '@/hooks/useCategories'
 import { useAddTransaction } from '@/hooks/useTransactions'
 import { useFiltersStore } from '@/stores/filtersStore'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { addMonths, formatCurrency, formatMonth, formatMonthLabel, parseMonth, todayISO } from '@/lib/dateUtils'
@@ -58,9 +58,9 @@ const TYPE_LABELS: Record<string, string> = {
 
 function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+    'mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground',
+    'placeholder:text-label-2 focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
   )
 }
 
@@ -68,16 +68,16 @@ function selectTriggerClass(hasError?: boolean) {
   return clsx(
     'mt-1 flex w-full items-center justify-between rounded-md border bg-background px-3 py-2 text-sm',
     'focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+    hasError ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
   )
 }
 
 const SELECT_ITEM_CLASS =
-  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-muted focus:bg-muted focus:outline-none'
+  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-fill-2 focus:bg-muted focus:outline-none'
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null
-  return <p className="mt-1 text-xs text-red-500">{message}</p>
+  return <p className="mt-1.5 text-sm text-danger">{message}</p>
 }
 
 function PrerequisiteAlert({ children }: { children: React.ReactNode }) {
@@ -165,14 +165,12 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-4 text-lg font-semibold text-foreground">
-            Novo Lançamento
-          </Dialog.Title>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Novo Lançamento"
+      size="lg"
+    >
           {/* Alertas de pré-requisito */}
           {hasNoCategories && (
             <div className="mb-4">
@@ -199,7 +197,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
               control={control}
               render={({ field }) => (
                 <div>
-                  <span className="text-sm text-muted-foreground">Tipo</span>
+                  <span className="text-sm text-label-2">Tipo</span>
                   <Select.Root
                     value={field.value}
                     onValueChange={(v) => {
@@ -214,7 +212,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                       <ChevronDownIcon />
                     </Select.Trigger>
                     <Select.Portal>
-                      <Select.Content className="z-50 rounded-md border border-border bg-card shadow-lg">
+                      <Select.Content className="z-[60] rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material">
                         <Select.Viewport className="p-1">
                           {Object.entries(TYPE_LABELS).map(([value, label]) => (
                             <Select.Item key={value} value={value} className={SELECT_ITEM_CLASS}>
@@ -233,7 +231,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
 
             {/* Descrição */}
             <div>
-              <label htmlFor="description" className="text-sm text-muted-foreground">
+              <label htmlFor="description" className="text-sm text-label-2">
                 Descrição
               </label>
               <input
@@ -251,7 +249,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
               control={control}
               render={({ field }) => (
                 <div>
-                  <label htmlFor="total_amount" className="text-sm text-muted-foreground">
+                  <label htmlFor="total_amount" className="text-sm text-label-2">
                     {isRecurring || isSubscription ? 'Valor mensal' : 'Valor total'}
                   </label>
                   <CurrencyInput
@@ -269,7 +267,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
             {/* Data */}
             {!showCurrentInstallment && (
               <div>
-                <label htmlFor="purchase_date" className="text-sm text-muted-foreground">
+                <label htmlFor="purchase_date" className="text-sm text-label-2">
                   Data da compra
                 </label>
                 <input
@@ -288,7 +286,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
               control={control}
               render={({ field }) => (
                 <div>
-                  <span className="text-sm text-muted-foreground">Categoria</span>
+                  <span className="text-sm text-label-2">Categoria</span>
                   <Select.Root
                     value={field.value}
                     onValueChange={field.onChange}
@@ -299,7 +297,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                       <ChevronDownIcon />
                     </Select.Trigger>
                     <Select.Portal>
-                      <Select.Content className="z-50 rounded-md border border-border bg-card shadow-lg">
+                      <Select.Content className="z-[60] rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material">
                         <Select.Viewport className="p-1">
                           {categories.map((cat) => (
                             <Select.Item key={cat.id} value={cat.id} className={SELECT_ITEM_CLASS}>
@@ -324,7 +322,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                 control={control}
                 render={({ field }) => (
                   <div>
-                    <span className="text-sm text-muted-foreground">Cartão</span>
+                    <span className="text-sm text-label-2">Cartão</span>
                     <Select.Root
                       value={field.value ?? ''}
                       onValueChange={field.onChange}
@@ -335,7 +333,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                         <ChevronDownIcon />
                       </Select.Trigger>
                       <Select.Portal>
-                        <Select.Content className="z-50 rounded-md border border-border bg-card shadow-lg">
+                        <Select.Content className="z-[60] rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material">
                           <Select.Viewport className="p-1">
                             {cards.map((card) => (
                               <Select.Item key={card.id} value={card.id} className={SELECT_ITEM_CLASS}>
@@ -361,7 +359,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                 control={control}
                 render={({ field }) => (
                   <div>
-                    <span className="text-sm text-muted-foreground">Parcelamento</span>
+                    <span className="text-sm text-label-2">Parcelamento</span>
                     <Select.Root
                       value={String(field.value)}
                       onValueChange={(v) => {
@@ -375,11 +373,11 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                       </Select.Trigger>
                       <Select.Portal>
                         <Select.Content
-                          className="z-50 max-h-56 overflow-hidden rounded-md border border-border bg-card shadow-lg"
+                          className="z-[60] max-h-56 overflow-hidden rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material"
                           position="popper"
                           sideOffset={4}
                         >
-                          <Select.ScrollUpButton className="flex h-6 cursor-default items-center justify-center bg-card text-muted-foreground">
+                          <Select.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-label-3">
                             <ChevronUpIcon />
                           </Select.ScrollUpButton>
                           <Select.Viewport className="p-1">
@@ -395,7 +393,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                               )
                             })}
                           </Select.Viewport>
-                          <Select.ScrollDownButton className="flex h-6 cursor-default items-center justify-center bg-card text-muted-foreground">
+                          <Select.ScrollDownButton className="flex h-6 cursor-default items-center justify-center text-label-3">
                             <ChevronDownIcon />
                           </Select.ScrollDownButton>
                         </Select.Content>
@@ -403,7 +401,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                     </Select.Root>
 
                     {installmentAmount > 0 && (
-                      <div className="mt-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                      <div className="mt-2 rounded-md bg-muted px-3 py-2 text-xs text-label-2">
                         {watchedInstallments === 1 ? (
                           <span>À vista · {formatCurrency(watchedAmount)}</span>
                         ) : (
@@ -412,7 +410,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                             <strong className="text-foreground">{formatCurrency(installmentAmount)}</strong>
                             {' '}· Total {formatCurrency(watchedAmount)}
                             <br />
-                            <span className="text-[11px]">
+                            <span className="text-xs">
                               Cada parcela aparece automaticamente no mês de vencimento.
                             </span>
                           </>
@@ -432,7 +430,7 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                 control={control}
                 render={({ field }) => (
                   <div>
-                    <span className="text-sm text-muted-foreground">Parcela atual</span>
+                    <span className="text-sm text-label-2">Parcela atual</span>
                     <Select.Root
                       value={String(field.value)}
                       onValueChange={(v) => field.onChange(Number(v))}
@@ -443,11 +441,11 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                       </Select.Trigger>
                       <Select.Portal>
                         <Select.Content
-                          className="z-50 max-h-56 overflow-hidden rounded-md border border-border bg-card shadow-lg"
+                          className="z-[60] max-h-56 overflow-hidden rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material"
                           position="popper"
                           sideOffset={4}
                         >
-                          <Select.ScrollUpButton className="flex h-6 cursor-default items-center justify-center bg-card text-muted-foreground">
+                          <Select.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-label-3">
                             <ChevronUpIcon />
                           </Select.ScrollUpButton>
                           <Select.Viewport className="p-1">
@@ -463,14 +461,14 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
                               )
                             })}
                           </Select.Viewport>
-                          <Select.ScrollDownButton className="flex h-6 cursor-default items-center justify-center bg-card text-muted-foreground">
+                          <Select.ScrollDownButton className="flex h-6 cursor-default items-center justify-center text-label-3">
                             <ChevronDownIcon />
                           </Select.ScrollDownButton>
                         </Select.Content>
                       </Select.Portal>
                     </Select.Root>
                     {computedPurchaseMonth && (
-                      <div className="mt-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                      <div className="mt-2 rounded-md bg-muted px-3 py-2 text-xs text-label-2">
                         Compra calculada para{' '}
                         <strong className="text-foreground">{formatMonthLabel(computedPurchaseMonth)}</strong>.
                         {isInProgress && ` Parcelas 1–${watchedCurrentInstallment - 1} serão marcadas como pagas.`}
@@ -483,33 +481,23 @@ export function TransactionDialog({ open, onOpenChange }: TransactionDialogProps
             )}
 
             {isRecurring && (
-              <p className="rounded bg-muted px-3 py-2 text-xs text-muted-foreground">
+              <p className="rounded bg-muted px-3 py-2 text-xs text-label-2">
                 Recorrente sem fim — o valor mensal será lançado automaticamente todo mês, para sempre.
               </p>
             )}
 
             {isSubscription && (
-              <p className="rounded bg-muted px-3 py-2 text-xs text-muted-foreground">
+              <p className="rounded bg-muted px-3 py-2 text-xs text-label-2">
                 Assinatura cobrada no cartão — lançada todo mês automaticamente. Aparece na seção "Assinaturas" e é somada à fatura do cartão.
               </p>
             )}
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => onOpenChange(false)}
-                disabled={addTransaction.isPending}
-              >
-                Cancelar
-              </Button>
+            <div className="mt-6">
               <Button type="submit" loading={addTransaction.isPending} disabled={isBlocked}>
                 Salvar
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }

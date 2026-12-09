@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import * as Dialog from '@radix-ui/react-dialog'
 import * as Select from '@radix-ui/react-select'
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons'
 import { clsx } from 'clsx'
 import type { InvestmentAsset, AssetCategory } from '@/domain'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useAddAsset, useUpdateAsset } from '@/hooks/useInvestments'
@@ -43,15 +43,15 @@ type FormValues = z.infer<typeof schema>
 
 function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+    'mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground',
+    'placeholder:text-label-2 focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
   )
 }
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null
-  return <p className="mt-1 text-xs text-red-500">{message}</p>
+  return <p className="mt-1.5 text-sm text-danger">{message}</p>
 }
 
 interface Props {
@@ -133,17 +133,14 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-4 text-base font-semibold text-foreground">
-            {isEditing ? 'Editar Ativo' : 'Adicionar Ativo'}
-          </Dialog.Title>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? 'Editar Ativo' : 'Adicionar Ativo'}
+    >
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="text-sm text-muted-foreground">Nome</label>
+              <label className="text-sm font-medium text-label-2">Nome</label>
               <input
                 className={inputClass(!!errors.name)}
                 placeholder="Ex: PETR4"
@@ -153,7 +150,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
             </div>
 
             <div>
-              <label className="text-sm text-muted-foreground">
+              <label className="text-sm font-medium text-label-2">
                 Quantidade <span className="text-xs">(opcional — cotas, ações, unidades)</span>
               </label>
               <input
@@ -173,7 +170,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                 control={control}
                 render={({ field }) => (
                   <div>
-                    <label className="text-sm text-muted-foreground">
+                    <label className="text-sm font-medium text-label-2">
                       Preço médio <span className="text-xs">(opcional — por cota/ação)</span>
                     </label>
                     <CurrencyInput
@@ -190,7 +187,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
             )}
 
             <div>
-              <label className="text-sm text-muted-foreground">Categoria</label>
+              <label className="text-sm font-medium text-label-2">Categoria</label>
               <Controller
                 name="category"
                 control={control}
@@ -214,21 +211,21 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                           <Select.Value placeholder="Selecionar categoria" />
                         </span>
                         <Select.Icon>
-                          <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+                          <ChevronDownIcon className="h-4 w-4 text-label-2" />
                         </Select.Icon>
                       </Select.Trigger>
                       <Select.Portal>
                         <Select.Content
                           position="popper"
                           sideOffset={4}
-                          className="z-50 min-w-[200px] rounded-lg border border-border bg-card p-1 shadow-lg"
+                          className="z-50 min-w-[200px] rounded-xl bg-card shadow-card p-1 shadow-lg"
                         >
                           <Select.Viewport>
                             {ASSET_CATEGORIES.map((c) => (
                               <Select.Item
                                 key={c.key}
                                 value={c.key}
-                                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                               >
                                 <span
                                   className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
@@ -252,7 +249,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
 
             <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
               <div>
-                <label className="text-sm text-muted-foreground">Valor atual</label>
+                <label className="text-sm font-medium text-label-2">Valor atual</label>
                 <Controller
                   name="amount"
                   control={control}
@@ -270,7 +267,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
               </div>
 
               <div className="pb-0">
-                <label className="text-sm text-muted-foreground">Moeda</label>
+                <label className="text-sm font-medium text-label-2">Moeda</label>
                 <Controller
                   name="currency"
                   control={control}
@@ -289,21 +286,21 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                             <Select.Value />
                           </span>
                           <Select.Icon>
-                            <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+                            <ChevronDownIcon className="h-4 w-4 text-label-2" />
                           </Select.Icon>
                         </Select.Trigger>
                         <Select.Portal>
                           <Select.Content
                             position="popper"
                             sideOffset={4}
-                            className="z-50 min-w-[160px] rounded-lg border border-border bg-card p-1 shadow-lg"
+                            className="z-50 min-w-[160px] rounded-xl bg-card shadow-card p-1 shadow-lg"
                           >
                             <Select.Viewport>
                               {CURRENCIES.map((c) => (
                                 <Select.Item
                                   key={c.key}
                                   value={c.key}
-                                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none hover:bg-muted focus:bg-muted"
+                                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-base text-foreground outline-none data-[highlighted]:bg-fill-2"
                                 >
                                   <span>{c.flag}</span>
                                   <Select.ItemText>{c.label}</Select.ItemText>
@@ -324,8 +321,8 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
             </div>
 
             {showPrecoTeto && (
-              <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <div className="rounded-lg border border-separator bg-muted/20 p-3 space-y-3">
+                <p className="text-sm font-medium text-label-2">
                   Preço Teto — dados manuais
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -334,7 +331,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                     control={control}
                     render={({ field }) => (
                       <div>
-                        <label className="text-sm text-muted-foreground">
+                        <label className="text-sm font-medium text-label-2">
                           Dividendo/ano <span className="text-xs">(R$)</span>
                         </label>
                         <CurrencyInput
@@ -349,7 +346,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                     )}
                   />
                   <div>
-                    <label className="text-sm text-muted-foreground">
+                    <label className="text-sm font-medium text-label-2">
                       DY <span className="text-xs">(%)</span>
                     </label>
                     <input
@@ -364,7 +361,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                     <FieldError message={errors.dy_manual?.message} />
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground/70">
+                <p className="text-xs text-label-3">
                   Preencha um dos dois. DY% usa o preço atual da cotação para calcular.
                 </p>
                 {showGraham && (
@@ -374,7 +371,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                       control={control}
                       render={({ field }) => (
                         <div>
-                          <label className="text-sm text-muted-foreground">LPA <span className="text-xs">(lucro/ação)</span></label>
+                          <label className="text-sm font-medium text-label-2">LPA <span className="text-xs">(lucro/ação)</span></label>
                           <CurrencyInput
                             value={field.value ?? 0}
                             onChange={(v) => field.onChange(v === 0 ? null : v)}
@@ -391,7 +388,7 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
                       control={control}
                       render={({ field }) => (
                         <div>
-                          <label className="text-sm text-muted-foreground">VPA <span className="text-xs">(valor patrimonial)</span></label>
+                          <label className="text-sm font-medium text-label-2">VPA <span className="text-xs">(valor patrimonial)</span></label>
                           <CurrencyInput
                             value={field.value ?? 0}
                             onChange={(v) => field.onChange(v === 0 ? null : v)}
@@ -409,22 +406,17 @@ export function AssetDialog({ open, onOpenChange, asset, defaultCategory }: Prop
             )}
 
             <div>
-              <label className="text-sm text-muted-foreground">Observações (opcional)</label>
+              <label className="text-sm font-medium text-label-2">Observações (opcional)</label>
               <input className={inputClass(!!errors.notes)} placeholder="Notas..." {...register('notes')} />
               <FieldError message={errors.notes?.message} />
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
-                Cancelar
-              </Button>
-              <Button type="submit" loading={isPending}>
+            <div className="mt-6">
+              <Button type="submit" loading={isPending} block size="lg">
                 {isEditing ? 'Salvar' : 'Adicionar'}
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }

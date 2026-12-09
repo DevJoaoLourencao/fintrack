@@ -13,8 +13,8 @@ import { ITEM_FIELDS, filledFields, kindLabel } from './itemFields'
 function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={clsx('text-sm tabular-nums', muted ? 'text-muted-foreground' : 'font-medium text-foreground')}>
+      <span className="text-xs text-label-2">{label}</span>
+      <span className={clsx('text-sm tabular', muted ? 'text-label-2' : 'font-medium text-foreground')}>
         {value}
       </span>
     </div>
@@ -25,7 +25,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div>
       <h3 className="mb-1.5 text-sm font-semibold text-foreground">{title}</h3>
-      <div className="divide-y divide-border rounded-xl border border-border px-4">{children}</div>
+      <div className="divide-y divide-separator rounded-xl border border-border px-4">{children}</div>
     </div>
   )
 }
@@ -72,7 +72,7 @@ export function FinancingOverview({ financing }: { financing: RichFinancing }) {
 
       <Section title={`Ficha do bem · ${kindLabel(financing.kind)}`}>
         {ficha.length === 0 ? (
-          <p className="py-3 text-sm text-muted-foreground">
+          <p className="py-3 text-sm text-label-2">
             Nenhum detalhe preenchido. Use "Editar" para completar a ficha.
           </p>
         ) : (
@@ -85,7 +85,7 @@ export function FinancingOverview({ financing }: { financing: RichFinancing }) {
               />
             ))}
             {pending > 0 && (
-              <p className="py-2 text-xs text-muted-foreground">
+              <p className="py-2 text-xs text-label-2">
                 {pending} {pending === 1 ? 'campo ainda em branco' : 'campos ainda em branco'}.
               </p>
             )}
@@ -100,7 +100,7 @@ export function FinancingOverview({ financing }: { financing: RichFinancing }) {
         <Row label="Falta pagar" value={money(summary.remainingToPay)} />
         <Row label="Custo total" value={money(summary.totalCost)} />
         {financing.down_payment > 0 && (
-          <p className="py-2 text-xs text-muted-foreground">
+          <p className="py-2 text-xs text-label-2">
             O desembolsado inclui a entrada de {money(financing.down_payment)}.
           </p>
         )}

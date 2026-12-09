@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { ChevronDownIcon, ChevronUpIcon, CheckIcon, Pencil1Icon } from '@radix-ui/react-icons'
-import * as Dialog from '@radix-ui/react-dialog'
 import * as Select from '@radix-ui/react-select'
 import { useActiveInstallmentGroups, useUpdateInstallmentGroup } from '@/hooks/useInstallments'
 import { useActiveSubscriptions } from '@/hooks/useTransactions'
 import { useCategoriesQuery } from '@/hooks/useCategories'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { formatCurrency } from '@/lib/dateUtils'
@@ -14,11 +14,11 @@ import { maskMoney } from '@/lib/money'
 
 
 const SELECT_ITEM_CLASS =
-  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-muted focus:bg-muted focus:outline-none'
+  'flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm hover:bg-fill-2 focus:bg-muted focus:outline-none'
 
 function SkeletonCard() {
   return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3 animate-pulse">
+    <div className="rounded-2xl bg-card shadow-card px-4 py-3 animate-pulse">
       <div className="h-4 w-44 bg-muted rounded" />
     </div>
   )
@@ -26,7 +26,7 @@ function SkeletonCard() {
 
 function Badge({ count }: { count: number }) {
   return (
-    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular">
       {count}
     </span>
   )
@@ -68,64 +68,63 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            Editar Parcelamento
-          </Dialog.Title>
-          <p className="mb-4 text-xs text-muted-foreground">
-            {group.remaining}/{group.totalInstallments} parcelas restantes · valor e quantidade se aplicam às parcelas pendentes
-          </p>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Editar Parcelamento"
+      description={
+        <>
+          {group.remaining}/{group.totalInstallments} parcelas restantes · valor e quantidade se aplicam às parcelas pendentes
+        </>
+      }
+    >
           <div className="space-y-4">
             <div>
-              <label className="text-sm text-muted-foreground">Descrição</label>
+              <label className="text-sm font-medium text-label-2">Descrição</label>
               <input
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                className="mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground placeholder:text-label-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
 
             <div>
-              <label className="text-sm text-muted-foreground">Data da compra</label>
+              <label className="text-sm font-medium text-label-2">Data da compra</label>
               <input
                 type="date"
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                className="mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
               />
               {purchaseDate !== group.purchase_date && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-label-2">
                   Datas de vencimento das parcelas pendentes serão recalculadas
                 </p>
               )}
             </div>
 
             <div>
-              <label className="text-sm text-muted-foreground">Valor por parcela</label>
+              <label className="text-sm font-medium text-label-2">Valor por parcela</label>
               <CurrencyInput value={amount} onChange={setAmount} className="mt-1" />
             </div>
 
             <div>
-              <span className="text-sm text-muted-foreground">Total de parcelas</span>
+              <span className="text-sm text-label-2">Total de parcelas</span>
               <Select.Root
                 value={String(totalInstallments)}
                 onValueChange={(v) => setTotalInstallments(Number(v))}
               >
-                <Select.Trigger className="mt-1 flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <Select.Trigger className="mt-1.5 flex w-full items-center justify-between rounded-lg bg-fill px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40">
                   <Select.Value />
                   <ChevronDownIcon />
                 </Select.Trigger>
                 <Select.Portal>
                   <Select.Content
-                    className="z-50 max-h-56 overflow-hidden rounded-md border border-border bg-card shadow-lg"
+                    className="z-[60] max-h-56 overflow-hidden rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material"
                     position="popper"
                     sideOffset={4}
                   >
-                    <Select.ScrollUpButton className="flex h-6 cursor-default items-center justify-center bg-card text-muted-foreground">
+                    <Select.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-label-3">
                       <ChevronUpIcon />
                     </Select.ScrollUpButton>
                     <Select.Viewport className="p-1">
@@ -140,14 +139,14 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
                           </Select.Item>
                         ))}
                     </Select.Viewport>
-                    <Select.ScrollDownButton className="flex h-6 cursor-default items-center justify-center bg-card text-muted-foreground">
+                    <Select.ScrollDownButton className="flex h-6 cursor-default items-center justify-center text-label-3">
                       <ChevronDownIcon />
                     </Select.ScrollDownButton>
                   </Select.Content>
                 </Select.Portal>
               </Select.Root>
               {totalInstallments !== group.totalInstallments && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-label-2">
                   {totalInstallments > group.totalInstallments
                     ? `+${totalInstallments - group.totalInstallments} parcelas serão criadas`
                     : `${group.totalInstallments - totalInstallments} parcelas pendentes serão removidas`}
@@ -156,14 +155,14 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
             </div>
 
             <div>
-              <span className="text-sm text-muted-foreground">Categoria</span>
+              <span className="text-sm text-label-2">Categoria</span>
               <Select.Root value={categoryId} onValueChange={setCategoryId}>
-                <Select.Trigger className="mt-1 flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <Select.Trigger className="mt-1.5 flex w-full items-center justify-between rounded-lg bg-fill px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40">
                   <Select.Value />
                   <ChevronDownIcon />
                 </Select.Trigger>
                 <Select.Portal>
-                  <Select.Content className="z-50 rounded-md border border-border bg-card shadow-lg">
+                  <Select.Content className="z-[60] rounded-xl bg-material shadow-popover ring-1 ring-separator backdrop-blur-material">
                     <Select.Viewport className="p-1">
                       {categories.map((cat) => (
                         <Select.Item key={cat.id} value={cat.id} className={SELECT_ITEM_CLASS}>
@@ -179,7 +178,7 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
             </div>
 
             {amount > 0 && (
-              <div className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+              <div className="rounded-md bg-muted px-3 py-2 text-xs text-label-2">
                 Total: <span className="font-semibold text-foreground">{formatCurrency(totalInstallments * amount)}</span>
                 {totalInstallments !== group.totalInstallments || amount !== group.monthlyAmount
                   ? <span className="ml-1">(antes: {formatCurrency(group.totalInstallments * group.monthlyAmount)})</span>
@@ -188,17 +187,12 @@ function EditInstallmentDialog({ open, onOpenChange, group }: EditInstallmentDia
             )}
           </div>
 
-          <div className="mt-5 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={update.isPending}>
-              Cancelar
-            </Button>
-            <Button onClick={handleSave} loading={update.isPending} disabled={!description.trim() || amount <= 0}>
+          <div className="mt-6">
+            <Button onClick={handleSave} loading={update.isPending} disabled={!description.trim() || amount <= 0} block size="lg">
               Salvar
             </Button>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }
 
@@ -230,7 +224,7 @@ export function InsightsPanel() {
         {loadingGroups ? (
           <SkeletonCard />
         ) : hasInstallments ? (
-          <div className="rounded-xl border border-border bg-card">
+          <div className="rounded-2xl bg-card shadow-card">
             <button
               type="button"
               onClick={() => setShowInstallments((v) => !v)}
@@ -241,28 +235,28 @@ export function InsightsPanel() {
                 <Badge count={groups.length} />
               </div>
               {showInstallments
-                ? <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
-                : <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+                ? <ChevronUpIcon className="h-4 w-4 text-label-2" />
+                : <ChevronDownIcon className="h-4 w-4 text-label-2" />
               }
             </button>
 
             {showInstallments && (
-              <div className="border-t border-border">
+              <div className="border-t border-separator">
                 {groups.map((g) => (
                   <div key={g.transactionId} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm text-foreground">{g.description}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-label-2">
                         {g.remaining}/{g.totalInstallments} parcelas restantes
                       </p>
                     </div>
-                    <span className="flex-shrink-0 text-sm tabular-nums text-foreground">
+                    <span className="flex-shrink-0 text-sm tabular text-foreground">
                       {maskMoney(g.monthlyAmount, hideValues)}/mês
                     </span>
                     <button
                       type="button"
                       onClick={() => setEditGroup(g)}
-                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-label-3 transition-[background-color,transform,color] duration-150 ease-spring hover:bg-fill-2 hover:text-foreground active:scale-[0.92] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40"
                       aria-label="Editar parcelamento"
                     >
                       <Pencil1Icon className="h-3.5 w-3.5" />
@@ -278,7 +272,7 @@ export function InsightsPanel() {
         {loadingSubs ? (
           <SkeletonCard />
         ) : hasSubscriptions ? (
-          <div className="rounded-xl border border-border bg-card">
+          <div className="rounded-2xl bg-card shadow-card">
             <button
               type="button"
               onClick={() => setShowSubscriptions((v) => !v)}
@@ -287,25 +281,25 @@ export function InsightsPanel() {
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-sm font-medium text-foreground">Assinaturas</span>
                 <Badge count={subscriptions.length} />
-                <span className="text-xs text-muted-foreground truncate">
+                <span className="text-xs text-label-2 truncate">
                   · {maskMoney(subscriptionsTotal, hideValues)}/mês
                 </span>
               </div>
               {showSubscriptions
-                ? <ChevronUpIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                : <ChevronDownIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+                ? <ChevronUpIcon className="h-4 w-4 flex-shrink-0 text-label-2" />
+                : <ChevronDownIcon className="h-4 w-4 flex-shrink-0 text-label-2" />
               }
             </button>
 
             {showSubscriptions && (
-              <div className="border-t border-border">
+              <div className="border-t border-separator">
                 {subscriptions.map((s) => (
                   <div
                     key={s.transactionId}
                     className="flex items-center justify-between gap-3 px-4 py-2.5"
                   >
                     <span className="min-w-0 truncate text-sm text-foreground">{s.description}</span>
-                    <span className="flex-shrink-0 text-sm tabular-nums text-foreground">
+                    <span className="flex-shrink-0 text-sm tabular text-foreground">
                       {maskMoney(s.monthlyAmount, hideValues)}/mês
                     </span>
                   </div>

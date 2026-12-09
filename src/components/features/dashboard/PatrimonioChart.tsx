@@ -31,12 +31,12 @@ function CustomTooltip({ active, payload, hideValues }: TooltipProps) {
   if (!active || !payload?.length) return null
   const { name, value, payload: { color } } = payload[0]
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-xl bg-elevated px-3 py-2 text-xs shadow-popover">
       <div className="flex items-center gap-1.5 mb-0.5">
         <span className="h-2 w-2 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
         <span className="font-medium text-foreground">{name}</span>
       </div>
-      <span className="tabular-nums text-muted-foreground">
+      <span className="tabular text-label-2">
         {hideValues ? HIDDEN_VALUE : formatCurrency(value)}
       </span>
     </div>
@@ -81,23 +81,23 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-border/50 bg-card shadow-card-md p-4 h-[280px] animate-pulse" />
+      <div className="rounded-2xl bg-card shadow-card p-4 h-[280px] animate-pulse" />
     )
   }
 
   if (slices.length === 0) {
     return (
-      <div className="rounded-2xl border border-border/50 bg-card shadow-card-md p-4 flex flex-col h-[280px]">
+      <div className="rounded-2xl bg-card shadow-card p-4 flex flex-col h-[280px]">
         <p className="text-sm font-medium text-foreground mb-3">Distribuição do Patrimônio</p>
         <div className="flex flex-1 items-center justify-center">
-          <p className="text-sm text-muted-foreground">Nenhum patrimônio cadastrado.</p>
+          <p className="text-sm text-label-2">Nenhum patrimônio cadastrado.</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card shadow-card-md p-4">
+    <div className="rounded-2xl bg-card shadow-card p-4">
       <p className="text-sm font-medium text-foreground mb-3">Distribuição do Patrimônio</p>
       <div className="flex items-center gap-4">
         {/* Pie */}
@@ -131,8 +131,8 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
             return (
               <div key={s.key} className="flex items-center gap-1.5 min-w-0">
                 <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-                <span className="truncate text-xs text-muted-foreground">{s.label}</span>
-                <span className="ml-auto flex-shrink-0 tabular-nums text-xs font-medium text-foreground">
+                <span className="truncate text-xs text-label-2">{s.label}</span>
+                <span className="ml-auto flex-shrink-0 tabular text-xs font-medium text-foreground">
                   {hideValues ? HIDDEN_VALUE : `${pct.toFixed(0)}%`}
                 </span>
               </div>
@@ -142,14 +142,14 @@ export function PatrimonioChart({ hideValues }: { hideValues: boolean }) {
       </div>
 
       {/* Total */}
-      <div className="mt-3 border-t border-border pt-3 flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">Total patrimônio</span>
+      <div className="mt-3 border-t border-separator pt-3 flex items-center justify-between">
+        <span className="text-xs text-label-2">Total patrimônio</span>
         <div className="text-right">
-          <span className="text-sm font-bold tabular-nums text-foreground">
+          <span className="text-sm font-bold tabular text-foreground">
             {hideValues ? HIDDEN_VALUE : formatCurrency(total)}
           </span>
           {isPartial && (
-            <p className="text-[11px] leading-tight text-yellow-600 dark:text-yellow-400">
+            <p className="text-xs leading-tight text-warning">
               conversão USD indisponível — total parcial
             </p>
           )}

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import { clsx } from 'clsx'
 import type { FinancingInstallment } from '@/domain'
-import { Button } from '@/components/ui/Button'
+import { Sheet, SheetActions } from '@/components/ui/Sheet'
+import { Field, FieldGroup, Input } from '@/components/ui/Form'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
+import { Stat, StatRow } from '@/components/ui/Stat'
 import { usePayFinancingInstallment } from '@/hooks/useFinancings'
 import { balanceBefore, installmentTotal } from '@/lib/financingUtils'
 import { formatCurrency, formatDate, todayISO } from '@/lib/dateUtils'
@@ -41,99 +41,53 @@ export function PayInstallmentDialog({
 
   const differs = Math.abs(paidAmount - expected) >= 0.01
 
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    pay.mutate(
+      { installment, paidAt, paidAmount, totalInstallments },
+      { onSuccess: () => onOpenChange(false) }
+    )
+  }
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            Pagar parcela {installment.number}/{totalInstallments}
-          </Dialog.Title>
-          <Dialog.Description className="mb-4 text-sm text-muted-foreground">
-            Vencimento em {formatDate(installment.due_date)}
-          </Dialog.Description>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Parcela ${installment.number}/${totalInstallments}`}
+      description={`Vencimento em ${formatDate(installment.due_date)}`}
+      size="sm"
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {/* What this installment is made of, before you change the amount. */}
+        <StatRow columns={charges > 0 ? 4 : 3} className="mt-1">
+          <Stat label="Juros" value={formatCurrency(installment.interest)} />
+          <Stat label="Amortização" value={formatCurrency(installment.principal)} />
+          {charges > 0 && <Stat label="Seguros e taxas" value={formatCurrency(charges)} />}
+          <Stat label="Saldo após" value={formatCurrency(installment.balance_after)} />
+        </StatRow>
 
-          <div className={clsx(
-            'mb-4 grid gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-center',
-            charges > 0 ? 'grid-cols-4' : 'grid-cols-3'
-          )}>
-            <div>
-              <p className="text-[11px] text-muted-foreground">Juros</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">
-                {formatCurrency(installment.interest)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] text-muted-foreground">Amortização</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">
-                {formatCurrency(installment.principal)}
-              </p>
-            </div>
-            {charges > 0 && (
-              <div>
-                <p className="text-[11px] text-muted-foreground">Seguros/taxas</p>
-                <p className="text-sm font-semibold tabular-nums text-foreground">
-                  {formatCurrency(charges)}
-                </p>
-              </div>
-            )}
-            <div>
-              <p className="text-[11px] text-muted-foreground">Saldo após</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">
-                {formatCurrency(installment.balance_after)}
-              </p>
-            </div>
-          </div>
+        <FieldGroup
+          footer={
+            differs
+              ? `Diferente do previsto de ${formatCurrency(expected)}. O saldo devedor segue o contrato — ajuste com uma amortização se pagou a mais.`
+              : `Saldo devedor antes desta parcela: ${formatCurrency(balanceBefore(installment))}`
+          }
+        >
+          <Field label="Valor pago">
+            <CurrencyInput value={paidAmount} onChange={setPaidAmount} />
+          </Field>
+          <Field label="Data do pagamento">
+            <Input type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+          </Field>
+        </FieldGroup>
 
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm text-muted-foreground">Valor pago</label>
-              <CurrencyInput value={paidAmount} onChange={setPaidAmount} className="mt-1" />
-              {differs && (
-                <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                  Diferente do previsto de {formatCurrency(expected)}. O saldo
-                  devedor segue o contrato — ajuste com uma amortização se pagou a mais.
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className="text-sm text-muted-foreground">Data do pagamento</label>
-              <input
-                type="date"
-                value={paidAt}
-                onChange={(e) => setPaidAt(e.target.value)}
-                className={clsx(
-                  'mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground',
-                  'focus:outline-none focus:ring-2 focus:ring-primary transition-colors'
-                )}
-              />
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Saldo devedor antes desta parcela: {formatCurrency(balanceBefore(installment))}
-            </p>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pay.isPending}>
-              Cancelar
-            </Button>
-            <Button
-              loading={pay.isPending}
-              disabled={paidAmount <= 0 || !paidAt}
-              onClick={() =>
-                pay.mutate(
-                  { installment, paidAt, paidAmount, totalInstallments },
-                  { onSuccess: () => onOpenChange(false) }
-                )
-              }
-            >
-              Confirmar pagamento
-            </Button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <SheetActions
+          confirmLabel="Confirmar pagamento"
+          loading={pay.isPending}
+          disabled={paidAmount <= 0 || !paidAt}
+          cancelLabel={null}
+        />
+      </form>
+    </Sheet>
   )
 }

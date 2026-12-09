@@ -8,6 +8,7 @@ import { useInstallmentsByMonthForDashboard } from '@/hooks/useInstallments'
 import { useFiltersStore } from '@/stores/filtersStore'
 import { useNavStore } from '@/stores/navStore'
 import { useHideValuesStore } from '@/stores/hideValuesStore'
+import { Page } from '@/components/ui/Page'
 
 export function DashboardPage() {
   const { hideValues } = useHideValuesStore()
@@ -22,12 +23,7 @@ export function DashboardPage() {
   const totalPendente = data?.totalPendente ?? 0
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <h2 className="text-xl font-semibold text-foreground">Dashboard</h2>
-        {showLancamentos && <MonthSelector />}
-      </div>
-
+    <Page title="Dashboard" actions={showLancamentos && <MonthSelector />}>
       {showLancamentos && (
         <SummaryCards
           totalGasto={totalGasto}
@@ -47,6 +43,6 @@ export function DashboardPage() {
       )}
 
       <OverviewWidgets hideValues={hideValues} />
-    </div>
+    </Page>
   )
 }

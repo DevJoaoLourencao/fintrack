@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import * as Dialog from '@radix-ui/react-dialog'
 import { clsx } from 'clsx'
 import type { RichVehicleSale } from '@/domain'
+import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useUpdateVehicleSale } from '@/hooks/useVehicles'
@@ -36,9 +36,9 @@ type FormValues = z.infer<typeof schema>
 
 function inputClass(hasError?: boolean) {
   return clsx(
-    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
+    'mt-1.5 w-full rounded-lg bg-fill px-3 py-2 text-base text-foreground',
+    'placeholder:text-label-2 focus:outline-none focus:ring-2 transition-colors',
+    hasError ? 'border-danger/40 focus:ring-danger/40' : 'border-border focus:ring-primary'
   )
 }
 
@@ -119,18 +119,15 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-1 text-base font-semibold text-foreground">
-            Editar Venda
-          </Dialog.Title>
-          <p className="mb-4 text-sm text-muted-foreground">{sale.vehicle.name}</p>
-
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Editar Venda"
+      description={sale.vehicle.name}
+    >
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="text-sm text-muted-foreground">Data da venda</label>
+              <label className="text-sm font-medium text-label-2">Data da venda</label>
               <input type="date" className={inputClass()} {...register('sale_date')} />
             </div>
 
@@ -140,7 +137,7 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
               control={control}
               render={({ field }) => (
                 <div>
-                  <label className="text-sm text-muted-foreground">À vista (R$)</label>
+                  <label className="text-sm font-medium text-label-2">À vista (R$)</label>
                   <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
                 </div>
               )}
@@ -148,14 +145,14 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
 
             {/* Parcelado */}
             <div className="rounded-lg border border-border p-3 space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Parcelado</p>
+              <p className="text-sm text-label-2">Parcelado</p>
               <div className="grid grid-cols-3 gap-3">
                 <Controller
                   name="installments_count"
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">Total</label>
+                      <label className="text-sm font-medium text-label-2">Total</label>
                       <input
                         type="number" min={0} max={60}
                         className={inputClass()}
@@ -170,7 +167,7 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">Valor/parc.</label>
+                      <label className="text-sm font-medium text-label-2">Valor/parc.</label>
                       <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
                     </div>
                   )}
@@ -180,7 +177,7 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <label className="text-sm text-muted-foreground">Pagas</label>
+                      <label className="text-sm font-medium text-label-2">Pagas</label>
                       <input
                         type="number" min={0}
                         className={inputClass(!!errors.installments_paid)}
@@ -192,15 +189,15 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
                 />
               </div>
               {errors.installments_paid && (
-                <p className="text-xs text-red-500">{errors.installments_paid.message}</p>
+                <p className="text-xs text-danger">{errors.installments_paid.message}</p>
               )}
             </div>
 
             {/* Troca */}
             <div className="rounded-lg border border-border p-3 space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Troca</p>
+              <p className="text-sm text-label-2">Troca</p>
               <div>
-                <label className="text-sm text-muted-foreground">Veículo recebido</label>
+                <label className="text-sm font-medium text-label-2">Veículo recebido</label>
                 <input
                   className={inputClass()}
                   placeholder="Ex: XRE 300 2020"
@@ -212,7 +209,7 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
                 control={control}
                 render={({ field }) => (
                   <div>
-                    <label className="text-sm text-muted-foreground">Valor da troca</label>
+                    <label className="text-sm font-medium text-label-2">Valor da troca</label>
                     <CurrencyInput value={field.value} onChange={field.onChange} className="mt-1" />
                   </div>
                 )}
@@ -221,27 +218,22 @@ export function EditSaleDialog({ open, onOpenChange, sale }: Props) {
 
             {totalSalePrice > 0 && (
               <div className="rounded-md bg-muted px-3 py-2 text-sm">
-                <span className="text-muted-foreground">Total negociado: </span>
+                <span className="text-label-2">Total negociado: </span>
                 <span className="font-semibold text-foreground">{formatCurrency(totalSalePrice)}</span>
               </div>
             )}
 
             <div>
-              <label className="text-sm text-muted-foreground">Observações</label>
+              <label className="text-sm font-medium text-label-2">Observações</label>
               <input className={inputClass()} placeholder="Comissão, detalhes..." {...register('notes')} />
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={update.isPending}>
-                Cancelar
-              </Button>
-              <Button type="submit" loading={update.isPending}>
+            <div className="mt-6">
+              <Button type="submit" loading={update.isPending} block size="lg">
                 Salvar
               </Button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Sheet>
   )
 }

@@ -2,10 +2,10 @@ import { useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import * as Dialog from '@radix-ui/react-dialog'
-import { clsx } from 'clsx'
 import type { Vehicle } from '@/domain'
-import { Button } from '@/components/ui/Button'
+import { Sheet, SheetActions } from '@/components/ui/Sheet'
+import { Field, FieldGroup, Input } from '@/components/ui/Form'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { CurrencyInput } from '@/components/ui/CurrencyInput'
 import { useAddVehicle, useUpdateVehicle } from '@/hooks/useVehicles'
 import { todayISO } from '@/lib/dateUtils'
@@ -20,14 +20,6 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>
 
-function inputClass(hasError?: boolean) {
-  return clsx(
-    'mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground',
-    'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-    hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary'
-  )
-}
-
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -40,7 +32,13 @@ export function VehicleDialog({ open, onOpenChange, vehicle }: Props) {
   const updateVehicle = useUpdateVehicle()
   const isPending = addVehicle.isPending || updateVehicle.isPending
 
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', category: 'moto', purchase_price: 0, purchase_date: '', notes: '' },
   })
@@ -72,104 +70,68 @@ export function VehicleDialog({ open, onOpenChange, vehicle }: Props) {
         { onSuccess: () => onOpenChange(false) }
       )
     } else {
-      addVehicle.mutate(
-        { ...payload, status: 'active' },
-        { onSuccess: () => onOpenChange(false) }
-      )
+      addVehicle.mutate({ ...payload, status: 'active' }, { onSuccess: () => onOpenChange(false) })
     }
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/50 bg-card p-6 shadow-card-lg focus:outline-none">
-          <Dialog.Title className="mb-4 text-base font-semibold text-foreground">
-            {isEditing ? 'Editar Veículo' : 'Adicionar ao Estoque'}
-          </Dialog.Title>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div>
-              <label className="text-sm text-muted-foreground">Tipo de veículo</label>
-              <Controller
-                name="category"
-                control={control}
-                render={({ field }) => (
-                  <div className="mt-1 flex gap-2">
-                    {(['moto', 'carro'] as const).map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => field.onChange(cat)}
-                        className={clsx(
-                          'flex-1 rounded-md border py-2 text-sm font-medium transition-colors',
-                          field.value === cat
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'border-border bg-background text-muted-foreground hover:text-foreground'
-                        )}
-                      >
-                        {cat === 'moto' ? 'Moto' : 'Carro'}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              />
-            </div>
-
-            <div>
-              <label className="text-sm text-muted-foreground">Descrição</label>
-              <input
-                className={inputClass(!!errors.name)}
-                placeholder="Ex: Twister 2008, Celta 2005..."
-                {...register('name')}
-              />
-              {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
-            </div>
-
-            <Controller
-              name="purchase_price"
-              control={control}
-              render={({ field }) => (
-                <div>
-                  <label className="text-sm text-muted-foreground">Valor pago</label>
-                  <CurrencyInput
-                    value={field.value}
-                    onChange={field.onChange}
-                    hasError={!!errors.purchase_price}
-                    className="mt-1"
-                  />
-                  {errors.purchase_price && (
-                    <p className="mt-1 text-xs text-red-500">{errors.purchase_price.message}</p>
-                  )}
-                </div>
-              )}
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? 'Editar veículo' : 'Adicionar ao estoque'}
+      size="sm"
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+        <Controller
+          name="category"
+          control={control}
+          render={({ field }) => (
+            <SegmentedControl
+              aria-label="Tipo de veículo"
+              value={field.value}
+              onChange={field.onChange}
+              segments={[
+                { value: 'moto', label: 'Moto' },
+                { value: 'carro', label: 'Carro' },
+              ]}
             />
+          )}
+        />
 
-            <div>
-              <label className="text-sm text-muted-foreground">Data da compra (opcional)</label>
-              <input type="date" className={inputClass()} {...register('purchase_date')} />
-            </div>
+        <FieldGroup footer={errors.name?.message ?? errors.purchase_price?.message}>
+          <Field label="Descrição">
+            <Input placeholder="Twister 2008" {...register('name')} />
+          </Field>
+          <Controller
+            name="purchase_price"
+            control={control}
+            render={({ field }) => (
+              <Field label="Valor pago">
+                <CurrencyInput
+                  value={field.value}
+                  onChange={field.onChange}
+                  hasError={!!errors.purchase_price}
+                />
+              </Field>
+            )}
+          />
+          <Field label="Data da compra">
+            <Input type="date" {...register('purchase_date')} />
+          </Field>
+        </FieldGroup>
 
-            <div>
-              <label className="text-sm text-muted-foreground">Observações (opcional)</label>
-              <input
-                className={inputClass()}
-                placeholder="Notas sobre o veículo..."
-                {...register('notes')}
-              />
-            </div>
+        <FieldGroup label="Observações">
+          <Field stacked>
+            <Input bare={false} placeholder="Notas sobre o veículo" {...register('notes')} />
+          </Field>
+        </FieldGroup>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>
-                Cancelar
-              </Button>
-              <Button type="submit" loading={isPending}>
-                {isEditing ? 'Salvar' : 'Adicionar'}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <SheetActions
+          confirmLabel={isEditing ? 'Salvar' : 'Adicionar'}
+          loading={isPending}
+          cancelLabel={null}
+        />
+      </form>
+    </Sheet>
   )
 }

@@ -12,6 +12,8 @@ interface CurrencyInputProps {
   hasError?: boolean
   placeholder?: string
   disabled?: boolean
+  /** Draws the filled container. Off inside a `Field`, which is the box. */
+  boxed?: boolean
 }
 
 const CURRENCY_CONFIG: Record<Currency, { locale: string; prefix: string; placeholder: string }> = {
@@ -42,6 +44,7 @@ export function CurrencyInput({
   hasError,
   placeholder,
   disabled,
+  boxed,
 }: CurrencyInputProps) {
   const [rawDigits, setRawDigits] = useState(() => toRawDigits(value))
   const prevValueRef = useRef(value)
@@ -77,10 +80,20 @@ export function CurrencyInput({
   const displayPlaceholder = placeholder ?? config.placeholder
 
   return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-        {config.prefix}
-      </span>
+    // Inside a `Field` the amount is the row's right-hand value, so the
+    // currency sign and the figure sit together at the right edge with no
+    // container of their own. `boxed` puts it back in a filled rounded input
+    // for the few places that are not a grouped row.
+    <div
+      className={clsx(
+        'flex items-baseline justify-end gap-1',
+        boxed && 'rounded-lg bg-fill px-3 py-2 focus-within:ring-[3px] focus-within:ring-primary/35',
+        hasError && 'ring-[3px] ring-danger/35',
+        disabled && 'opacity-40',
+        className
+      )}
+    >
+      <span className="flex-shrink-0 text-base text-label-3">{config.prefix}</span>
       <input
         id={id}
         type="text"
@@ -90,11 +103,8 @@ export function CurrencyInput({
         placeholder={displayPlaceholder}
         disabled={disabled}
         className={clsx(
-          'w-full rounded-md border bg-background py-2 pl-9 pr-3 text-sm text-foreground',
-          'placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-colors',
-          hasError ? 'border-red-400 focus:ring-red-400/30' : 'border-border focus:ring-primary',
-          disabled && 'cursor-not-allowed opacity-50',
-          className
+          'tabular w-full min-w-0 bg-transparent text-right text-base text-foreground',
+          'placeholder:text-label-4 focus:outline-none disabled:cursor-not-allowed'
         )}
       />
     </div>

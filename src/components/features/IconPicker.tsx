@@ -11,7 +11,7 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
     <div className="max-h-72 overflow-y-auto space-y-3 pr-1">
       {EMOJI_GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">{group.label}</p>
+          <p className="mb-1.5 text-sm text-label-3">{group.label}</p>
           <div className="flex flex-wrap gap-1">
             {group.icons.map((emoji) => (
               <button
@@ -19,11 +19,9 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
                 type="button"
                 onClick={() => onChange(emoji)}
                 className={clsx(
-                  'flex h-8 w-8 items-center justify-center rounded-md border text-base transition-colors',
-                  'focus:outline-none focus:ring-2 focus:ring-primary hover:bg-muted',
-                  value === emoji
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border bg-background'
+                  'flex h-8 w-8 items-center justify-center rounded-md text-base transition-colors',
+                  'hover:bg-fill-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
+                  value === emoji ? 'bg-primary/15 ring-1 ring-primary/40' : 'bg-fill'
                 )}
               >
                 {emoji}
@@ -34,7 +32,7 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
       ))}
 
       <div>
-        <p className="mb-1.5 text-xs font-medium text-muted-foreground">Ícones</p>
+        <p className="mb-1.5 text-sm text-label-3">Ícones</p>
         <div className="flex flex-wrap gap-1">
           {ICON_LIST.map((name) => {
             const Icon = ICON_MAP[name]
@@ -45,11 +43,11 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
                 onClick={() => onChange(name)}
                 title={name.replace('Icon', '')}
                 className={clsx(
-                  'flex h-8 w-8 items-center justify-center rounded-md border transition-colors',
-                  'focus:outline-none focus:ring-2 focus:ring-primary hover:bg-muted',
+                  'flex h-8 w-8 items-center justify-center rounded-md transition-colors',
+                  'hover:bg-fill-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/40',
                   value === name
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-fill text-label-2'
                 )}
               >
                 <Icon className="h-4 w-4" />
